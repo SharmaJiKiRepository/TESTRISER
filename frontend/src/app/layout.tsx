@@ -4,6 +4,7 @@ import './globals.css';
 import { Providers } from '@/components/providers';
 import { BRANDING } from '@/lib/constants/branding';
 
+// Version: 1.0.1 - Deployment with improved seed logic
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {

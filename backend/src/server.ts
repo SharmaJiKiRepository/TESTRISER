@@ -15,7 +15,8 @@ import practiceRoutes from './routes/practiceRoutes';
 import contactRoutes from './routes/contactRoutes';
 import { BRANDING } from './config/branding';
 
-// Trigger deployment to run database migrations
+// Version: 1.0.1 - Updated seed script and fixed TypeScript errors
+// Deployment: 2025-01-13
 
 const app = express();
 const PORT = process.env.PORT || 5000;

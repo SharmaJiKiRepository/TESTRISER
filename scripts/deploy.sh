@@ -214,10 +214,10 @@ run_migrations() {
 }
 
 # ==============================================================================
-# Seed Database with Demo Data
+# Seed Database with Demo Data (Only if empty)
 # ==============================================================================
 seed_database() {
-    log_info "Seeding database with demo data..."
+    log_info "Checking if database needs seeding..."
 
     # Load NVM
     export NVM_DIR="$HOME/.nvm"
@@ -225,18 +225,25 @@ seed_database() {
 
     cd ~/apps/testriser/backend
 
-    # Run seed script
+    # Run seed script (it will check if DB is already seeded)
     if npm run seed:prod 2>&1 | tee /tmp/seed_output.log; then
-        log_info "Database seeding completed successfully"
+        # Check if seeding was skipped or completed
+        if grep -q "already seeded" /tmp/seed_output.log; then
+            log_info "Database already seeded - skipping"
+        elif grep -q "Seeding complete" /tmp/seed_output.log; then
+            log_info "Database seeding completed successfully"
 
-        # Show seeded credentials
-        if grep -q "Demo Credentials" /tmp/seed_output.log; then
-            echo ""
-            log_info "Demo credentials are ready:"
-            grep -A 3 "Demo Credentials" /tmp/seed_output.log
+            # Show seeded credentials only on first seed
+            if grep -q "Demo Credentials" /tmp/seed_output.log; then
+                echo ""
+                log_info "Demo credentials are ready:"
+                grep -A 3 "Demo Credentials" /tmp/seed_output.log
+            fi
+        else
+            log_info "Database seed check completed"
         fi
     else
-        log_warn "Database seeding failed or users already exist"
+        log_warn "Database seeding check failed"
         log_warn "Check logs at /tmp/seed_output.log for details"
     fi
 }

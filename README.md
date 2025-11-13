@@ -1,5 +1,8 @@
 # Testriser - NEET Exam Portal
 
+[![Deploy Status](https://img.shields.io/badge/deployment-active-success)](https://github.com/himanshu077/testriser)
+[![Last Updated](https://img.shields.io/badge/updated-2025--01--13-blue)]()
+
 **Complete NEET Exam Preparation Platform with Mock Tests and Practice Questions**
 
 Rise Above with Smart NEET Preparation
@@ -22,6 +25,7 @@ Testriser is a comprehensive NEET (National Eligibility cum Entrance Test) exam 
 ## Features
 
 ### For Students
+
 - 📝 Take year-wise NEET papers (2015-2024)
 - 🎯 Practice questions topic-wise and subject-wise
 - ⏱️ Timed mock tests with auto-save functionality
@@ -32,6 +36,7 @@ Testriser is a comprehensive NEET (National Eligibility cum Entrance Test) exam 
 - 📱 Responsive design for mobile access
 
 ### For Administrators
+
 - 📄 Create and manage NEET papers
 - ❓ Add questions with images and explanations
 - 🧪 Create mock tests (full/subject/chapter-wise)
@@ -45,6 +50,7 @@ Testriser is a comprehensive NEET (National Eligibility cum Entrance Test) exam 
 ## Technology Stack
 
 ### Backend
+
 - **Framework**: Express.js with TypeScript
 - **Database**: PostgreSQL with Drizzle ORM
 - **Authentication**: JWT with role-based access (Admin, Student)
@@ -52,6 +58,7 @@ Testriser is a comprehensive NEET (National Eligibility cum Entrance Test) exam 
 - **Validation**: Zod schemas
 
 ### Frontend
+
 - **Framework**: Next.js 15 with React 19
 - **Language**: TypeScript (strict mode)
 - **Styling**: Tailwind CSS
@@ -60,6 +67,7 @@ Testriser is a comprehensive NEET (National Eligibility cum Entrance Test) exam 
 - **Forms**: React Hook Form with Zod validation
 
 ### Infrastructure
+
 - **Hosting**: AWS EC2 (Ubuntu 24.04)
 - **Process Manager**: PM2
 - **Web Server**: Nginx (reverse proxy)
@@ -71,6 +79,7 @@ Testriser is a comprehensive NEET (National Eligibility cum Entrance Test) exam 
 ## Quick Start
 
 ### Prerequisites
+
 - Node.js 20.9.0
 - PostgreSQL 15
 - npm or yarn
@@ -109,6 +118,7 @@ npm run dev:frontend  # Frontend on port 3000
 ```
 
 ### Access the Application
+
 - **Frontend**: http://localhost:3000
 - **Backend API**: http://localhost:5000
 - **API Documentation**: http://localhost:5000/api-docs
@@ -118,10 +128,12 @@ npm run dev:frontend  # Frontend on port 3000
 After running the seed script:
 
 **Admin Account:**
+
 - Email: `admin@testriser.com`
 - Password: `admin123`
 
 **Student Account:**
+
 - Email: `student@testriser.com`
 - Password: `student123`
 
@@ -132,6 +144,7 @@ After running the seed script:
 ## Database Schema
 
 ### Core Tables
+
 - **users** - Admin and student accounts with authentication
 - **papers** - Year-wise NEET exam papers (2015-2024)
 - **questions** - Question bank with options, answers, and explanations
@@ -143,6 +156,7 @@ After running the seed script:
 - **contact_messages** - Contact form submissions from website
 
 ### NEET Exam Configuration
+
 - **Total Questions**: 180 (45 per subject)
 - **Total Marks**: 720
 - **Duration**: 180 minutes (3 hours)
@@ -154,13 +168,16 @@ After running the seed script:
 ## API Endpoints
 
 ### Authentication
+
 - `POST /api/auth/sign-in` - Login (admin/student)
 - `POST /api/auth/sign-up` - Register new user (admin only)
 - `GET /api/auth/session` - Get current session
 - `POST /api/auth/sign-out` - Logout
 
 ### Admin Routes (require admin role)
+
 **Papers:**
+
 - `GET /api/admin/papers` - Get all papers
 - `POST /api/admin/papers` - Create paper
 - `PUT /api/admin/papers/:id` - Update paper
@@ -168,6 +185,7 @@ After running the seed script:
 - `POST /api/admin/papers/:id/publish` - Publish paper
 
 **Questions:**
+
 - `GET /api/admin/questions` - Get all questions
 - `POST /api/admin/questions` - Create question
 - `POST /api/admin/questions/bulk` - Bulk create questions
@@ -175,17 +193,20 @@ After running the seed script:
 - `DELETE /api/admin/questions/:id` - Delete question
 
 **Mock Tests:**
+
 - `GET /api/admin/mock-tests` - Get all mock tests
 - `POST /api/admin/mock-tests` - Create mock test
 - `POST /api/admin/mock-tests/:id/questions` - Add questions to mock test
 - `POST /api/admin/mock-tests/:id/publish` - Publish mock test
 
 **Contact Messages:**
+
 - `GET /api/admin/contact-messages` - View all messages
 - `PUT /api/admin/contact-messages/:id/read` - Mark as read
 - `DELETE /api/admin/contact-messages/:id` - Delete message
 
 ### Student Routes (require student role)
+
 - `POST /api/student/exams/start` - Start exam (paper or mock test)
 - `POST /api/student/exams/:id/answer` - Submit answer
 - `POST /api/student/exams/:id/submit` - Submit/finish exam
@@ -193,18 +214,21 @@ After running the seed script:
 - `GET /api/student/exams/:id/result` - View exam result
 
 ### Exam Routes (authenticated)
+
 - `GET /api/exam/papers` - Get all published papers
 - `GET /api/exam/papers/:id` - Get paper with questions
 - `GET /api/exam/mock-tests` - Get all published mock tests
 - `GET /api/exam/mock-tests/:id` - Get mock test with questions
 
 ### Practice Routes (authenticated)
+
 - `GET /api/practice/questions` - Get practice questions (filtered by subject/topic)
 - `POST /api/practice/answer` - Submit practice answer
 - `GET /api/practice/history` - View practice history
 - `GET /api/practice/stats` - View practice statistics
 
 ### Public Routes
+
 - `POST /api/contact` - Submit contact form
 - `GET /health` - Health check endpoint
 
@@ -288,6 +312,7 @@ testriser/
 **🚀 Automatic Deployment (Recommended):**
 
 1. **Set up GitHub Secrets** (one-time setup):
+
    ```
    DATABASE_URL          - PostgreSQL connection string
    JWT_SECRET            - JWT signing secret
@@ -297,6 +322,7 @@ testriser/
    ```
 
 2. **Push to main branch**:
+
    ```bash
    git push origin main
    ```
@@ -388,6 +414,7 @@ POST /api/admin/mock-tests/:id/publish
 ## Support
 
 For issues or questions:
+
 - **Email**: support@testriser.com
 - **Documentation**: See `docs/` folder
 - **GitHub Issues**: Create an issue for bugs/features
@@ -403,6 +430,7 @@ MIT License - see LICENSE file for details
 ## Acknowledgments
 
 Built with modern web technologies:
+
 - Next.js 15 & React 19
 - Express.js & TypeScript
 - PostgreSQL & Drizzle ORM

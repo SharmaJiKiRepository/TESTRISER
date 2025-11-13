@@ -9,9 +9,9 @@ dotenv.config();
 const BCRYPT_SALT_ROUNDS = 10;
 
 /**
- * Direct SQL Seed Script (Workaround for Windows USERNAME issue)
+ * Direct SQL Seed Script for TestRiser
  * Uses direct SQL queries instead of Drizzle ORM
- * Works in both local and production environments
+ * Idempotent - safe to run multiple times
  */
 async function seed() {
   console.log('🌱 Starting database seeding...');
@@ -32,16 +32,42 @@ async function seed() {
 
   try {
     console.log('\n✓ Connected to database successfully');
+
+    // Check if database is already seeded
+    const existingUsers = await sql`SELECT COUNT(*) as count FROM users`;
+    const userCount = parseInt(existingUsers[0].count);
+
+    if (userCount > 0) {
+      console.log(`ℹ️  Database already seeded (${userCount} users found)`);
+      console.log('   Skipping seed to prevent duplicates');
+      console.log('   Use FORCE_SEED=true to force re-seeding');
+
+      // Show existing users
+      const allUsers = await sql`SELECT email, role FROM users ORDER BY role`;
+      console.log('\n📊 Current users in database:');
+      allUsers.forEach((user) => {
+        console.log(`  - ${user.email} (${user.role})`);
+      });
+
+      // Only proceed if FORCE_SEED is set
+      if (process.env.FORCE_SEED !== 'true') {
+        await sql.end();
+        process.exit(0);
+      } else {
+        console.log('\n⚠️  FORCE_SEED enabled - proceeding with seed...');
+      }
+    }
+
     console.log('🔐 Hashing passwords with bcrypt (salt rounds: ' + BCRYPT_SALT_ROUNDS + ')...');
 
     const hashedAdminPassword = await bcrypt.hash('admin123', BCRYPT_SALT_ROUNDS);
-    const hashedBuyerPassword = await bcrypt.hash('buyer123', BCRYPT_SALT_ROUNDS);
+    const hashedStudentPassword = await bcrypt.hash('student123', BCRYPT_SALT_ROUNDS);
 
     // Create admin user
     const adminResult = await sql`
       INSERT INTO users (email, password, name, role, email_verified, created_at, updated_at)
       VALUES (
-        'admin@smartcontact.ai',
+        'admin@testriser.com',
         ${hashedAdminPassword},
         'Admin User',
         'admin',
@@ -59,15 +85,16 @@ async function seed() {
       console.log('ℹ️  Admin user already exists');
     }
 
-    // Create buyer user
-    const buyerResult = await sql`
-      INSERT INTO users (email, password, name, role, email_verified, created_at, updated_at)
+    // Create demo student user
+    const studentResult = await sql`
+      INSERT INTO users (email, password, name, role, email_verified, registration_number, created_at, updated_at)
       VALUES (
-        'buyer@company.com',
-        ${hashedBuyerPassword},
-        'Buyer Company',
-        'buyer',
+        'student@testriser.com',
+        ${hashedStudentPassword},
+        'Demo Student',
+        'student',
         true,
+        'NEET2024001',
         NOW(),
         NOW()
       )
@@ -75,10 +102,10 @@ async function seed() {
       RETURNING email
     `;
 
-    if (buyerResult && buyerResult[0]?.email) {
-      console.log('✅ Buyer user created:', buyerResult[0].email);
+    if (studentResult && studentResult[0]?.email) {
+      console.log('✅ Student user created:', studentResult[0].email);
     } else {
-      console.log('ℹ️  Buyer user already exists');
+      console.log('ℹ️  Student user already exists');
     }
 
     // Verify users were created by querying
@@ -90,8 +117,8 @@ async function seed() {
 
     console.log('\n📋 Demo Credentials (Use these to login):');
     console.log('┌─────────────────────────────────────────────────┐');
-    console.log('│ Admin: admin@smartcontact.ai / admin123         │');
-    console.log('│ Buyer: buyer@company.com / buyer123             │');
+    console.log('│ Admin:   admin@testriser.com / admin123         │');
+    console.log('│ Student: student@testriser.com / student123     │');
     console.log('└─────────────────────────────────────────────────┘');
     console.log('\n✨ Seeding complete!');
 
