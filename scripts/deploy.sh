@@ -532,7 +532,31 @@ main() {
     setup_swap
     create_directories
 
-    log_info "Deployment preparation complete"
+    # Install application dependencies
+    install_backend_deps
+    install_frontend_deps
+
+    # Database operations
+    check_postgresql
+    backup_database
+    run_migrations
+    seed_database
+
+    # Setup nginx reverse proxy
+    setup_nginx
+
+    # Start application services
+    start_services
+
+    log_info "Deployment completed successfully!"
+    log_info ""
+    log_info "Your application is now running:"
+    log_info "  - Frontend: http://localhost:3000"
+    log_info "  - Backend: http://localhost:5000"
+    log_info "  - Nginx: http://your-server-ip (proxies to frontend)"
+    log_info ""
+    log_info "Check service status: pm2 status"
+    log_info "View logs: pm2 logs"
 }
 
 # Run main if script is executed directly
