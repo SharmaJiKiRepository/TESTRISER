@@ -140,7 +140,10 @@ jobs:
             echo "Creating required directories..."
             mkdir -p $HOME/smartcontact-ai/scripts
             mkdir -p $HOME/smartcontact-ai/config
-            mkdir -p $HOME/apps/testriser
+            mkdir -p $HOME/apps/testriser/backend
+            mkdir -p $HOME/apps/testriser/frontend
+            mkdir -p $HOME/apps/testriser/scripts
+            mkdir -p $HOME/apps/testriser/config
             echo "Directories created successfully"
           ENDSSH
 
