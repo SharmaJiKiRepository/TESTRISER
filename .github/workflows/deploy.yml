@@ -325,13 +325,9 @@ jobs:
                 echo "No service restart needed"
               fi
 
-              # Update nginx if config changed
-              if [ "$NGINX_CHANGED" == "true" ]; then
-                echo "Updating nginx configuration..."
-                setup_nginx
-              else
-                echo "Skipping nginx update (no changes)"
-              fi
+              # Always check and configure nginx (idempotent - skips if already configured)
+              echo "Configuring nginx reverse proxy..."
+              setup_nginx
 
               # Setup CloudWatch Agent for logging (if not already installed)
               echo ""

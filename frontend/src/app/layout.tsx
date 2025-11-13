@@ -4,7 +4,7 @@ import './globals.css';
 import { Providers } from '@/components/providers';
 import { BRANDING } from '@/lib/constants/branding';
 
-// Version: 1.0.4 - Auto-answer migration prompts, fix users first
+// Version: 1.0.5 - Nginx always configured, idempotent setup
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {

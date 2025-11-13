@@ -281,33 +281,44 @@ setup_nginx() {
         log_info "Nginx is already installed"
     fi
 
-    # Copy nginx configuration
-    if [ -f ~/apps/testriser/config/nginx/testriser.conf ]; then
-        log_info "Deploying nginx configuration..."
-        sudo cp ~/apps/testriser/config/nginx/testriser.conf /etc/nginx/sites-available/testriser
+    # Check if testriser nginx config exists
+    if [ ! -f ~/apps/testriser/config/nginx/testriser.conf ]; then
+        log_error "Nginx config file not found at ~/apps/testriser/config/nginx/testriser.conf"
+        return 1
+    fi
 
-        # Create symlink if it doesn't exist
-        if [ ! -L /etc/nginx/sites-enabled/testriser ]; then
-            sudo ln -sf /etc/nginx/sites-available/testriser /etc/nginx/sites-enabled/testriser
-        fi
+    # Check if already configured (to avoid unnecessary restarts)
+    if [ -L /etc/nginx/sites-enabled/testriser ] && \
+       diff -q ~/apps/testriser/config/nginx/testriser.conf /etc/nginx/sites-available/testriser &>/dev/null; then
+        log_info "Nginx configuration already up-to-date"
+        return 0
+    fi
 
-        # Remove default nginx site if it exists
-        if [ -L /etc/nginx/sites-enabled/default ]; then
-            sudo rm /etc/nginx/sites-enabled/default
-        fi
+    log_info "Deploying nginx configuration..."
+    sudo cp ~/apps/testriser/config/nginx/testriser.conf /etc/nginx/sites-available/testriser
 
-        # Test nginx configuration
-        if sudo nginx -t; then
-            log_info "Nginx configuration is valid"
-            sudo systemctl restart nginx
-            sudo systemctl enable nginx
-            log_info "Nginx restarted and enabled"
-        else
-            log_error "Nginx configuration test failed!"
-            return 1
-        fi
+    # Create symlink if it doesn't exist
+    if [ ! -L /etc/nginx/sites-enabled/testriser ]; then
+        sudo ln -sf /etc/nginx/sites-available/testriser /etc/nginx/sites-enabled/testriser
+        log_info "Created symlink for testriser site"
+    fi
+
+    # Remove default nginx site if it exists
+    if [ -L /etc/nginx/sites-enabled/default ]; then
+        sudo rm /etc/nginx/sites-enabled/default
+        log_info "Removed default nginx site"
+    fi
+
+    # Test nginx configuration
+    if sudo nginx -t; then
+        log_info "Nginx configuration is valid"
+        sudo systemctl restart nginx
+        sudo systemctl enable nginx
+        log_info "Nginx restarted and enabled"
     else
-        log_warn "Nginx config file not found, skipping nginx setup"
+        log_error "Nginx configuration test failed!"
+        sudo nginx -t  # Show error details
+        return 1
     fi
 }
 

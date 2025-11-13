@@ -15,8 +15,8 @@ import practiceRoutes from './routes/practiceRoutes';
 import contactRoutes from './routes/contactRoutes';
 import { BRANDING } from './config/branding';
 
-// Version: 1.0.4 - Auto-fix registration constraint before migration
-// Deployment: 2025-01-13 - Fixed stuck migration with auto-response
+// Version: 1.0.5 - Always configure nginx on deployment
+// Deployment: 2025-01-13 - Nginx auto-setup fix
 
 const app = express();
 const PORT = process.env.PORT || 5000;
