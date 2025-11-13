@@ -14,7 +14,11 @@ let queryCount = 0;
 
 // Create postgres client with production-ready configuration
 export const client = postgres(connectionString, {
-  ssl: 'prefer',
+  // Use 'require' for Supabase/AWS, 'prefer' for local
+  ssl:
+    connectionString.includes('supabase.com') || connectionString.includes('amazonaws.com')
+      ? 'require'
+      : 'prefer',
   max: 10, // Maximum connections in pool
   idle_timeout: 20, // Close idle connections after 20s
   connect_timeout: 10, // Connection timeout
