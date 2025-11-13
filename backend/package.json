@@ -24,6 +24,8 @@
     "seed": "tsx src/scripts/seed-direct.ts",
     "seed:prod": "NODE_ENV=production tsx src/scripts/seed-direct.ts",
     "fix:registration": "tsx src/scripts/fix-registration-constraint.ts",
+    "db:reset": "tsx src/scripts/reset-database.ts",
+    "clear:users": "tsx src/scripts/clear-users.ts",
     "kill:port": "npx kill-port 5000",
     "prepare": "husky || true",
     "format": "prettier --write \"src/**/*.{ts,js,json}\"",

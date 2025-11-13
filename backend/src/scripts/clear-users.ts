@@ -4,7 +4,13 @@ import postgres from 'postgres';
 dotenv.config();
 
 async function clearUsers() {
-  const sql = postgres(process.env.DATABASE_URL!, { ssl: 'prefer' });
+  const connectionString = process.env.DATABASE_URL!;
+  const sql = postgres(connectionString, {
+    ssl:
+      connectionString.includes('supabase.com') || connectionString.includes('amazonaws.com')
+        ? 'require'
+        : 'prefer',
+  });
 
   try {
     await sql`DELETE FROM users`;
