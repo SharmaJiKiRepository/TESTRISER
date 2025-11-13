@@ -79,7 +79,7 @@ const router = Router();
  *               email:
  *                 type: string
  *                 format: email
- *                 example: admin@smartcontact.ai
+ *                 example: admin@testriser.com
  *               password:
  *                 type: string
  *                 format: password

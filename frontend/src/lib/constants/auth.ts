@@ -5,21 +5,21 @@
 
 export const USER_ROLES = {
   ADMIN: 'admin',
-  BUYER: 'buyer',
+  STUDENT: 'student',
 } as const;
 
 export type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES];
 
 export const DEMO_CREDENTIALS = {
   ADMIN: {
-    email: 'admin@smartcontact.ai',
+    email: 'admin@testriser.com',
     password: 'admin123',
     label: 'Admin',
   },
-  BUYER: {
-    email: 'buyer@company.com',
-    password: 'buyer123',
-    label: 'Buyer',
+  STUDENT: {
+    email: 'student@testriser.com',
+    password: 'student123',
+    label: 'Student',
   },
 } as const;
 

@@ -5,21 +5,21 @@
  */
 
 export const BRANDING = {
-  APP_NAME: 'Smart Contact',
-  APP_NAME_FULL: 'Smart Contact AI',
-  APP_DESCRIPTION: 'AI-powered Lead Generation and Automation Platform',
-  COMPANY_NAME: 'Smart Contact',
-  TAGLINE: 'Intelligent Contact Management with AI',
+  APP_NAME: 'TestRiser',
+  APP_NAME_FULL: 'TestRiser - NEET Exam Preparation',
+  APP_DESCRIPTION: 'Complete NEET Exam Preparation Platform with Practice Tests',
+  COMPANY_NAME: 'TestRiser',
+  TAGLINE: 'Rise to Excellence in NEET',
 } as const;
 
 export const EMAILS = {
-  SUPPORT: 'support@smartcontact.ai',
-  ADMIN: 'admin@smartcontact.ai',
-  DEMO_BUYER: 'buyer@company.com',
+  SUPPORT: 'support@testriser.com',
+  ADMIN: 'admin@testriser.com',
+  DEMO_STUDENT: 'student@testriser.com',
 } as const;
 
 export const LINKS = {
-  WEBSITE: 'https://smartcontact.ai',
-  DOCS: 'https://docs.smartcontact.ai',
-  SUPPORT: 'https://support.smartcontact.ai',
+  WEBSITE: 'https://testriser.com',
+  DOCS: 'https://docs.testriser.com',
+  SUPPORT: 'https://support.testriser.com',
 } as const;

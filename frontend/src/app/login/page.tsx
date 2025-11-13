@@ -27,17 +27,17 @@ type LoginFormData = z.infer<typeof loginSchema>;
  * HOW TO USE:
  *
  * 1. ADMIN LOGIN:
- *    Email: admin@smartcontact.ai
+ *    Email: admin@testriser.com
  *    Password: admin123
  *    - Will redirect to /admin/dashboard
  *    - Can only access /admin/* routes
- *    - Cannot access /buyer/* routes (will get 403 Forbidden)
+ *    - Cannot access /student/* routes (will get 403 Forbidden)
  *
- * 2. BUYER LOGIN:
- *    Email: buyer@company.com
- *    Password: buyer123
- *    - Will redirect to /buyer/dashboard
- *    - Can only access /buyer/* routes
+ * 2. STUDENT LOGIN:
+ *    Email: student@testriser.com
+ *    Password: student123
+ *    - Will redirect to /student/dashboard
+ *    - Can only access /student/* routes
  *    - Cannot access /admin/* routes (will get 403 Forbidden)
  *
  * The system uses role-based authentication with JWT.
@@ -67,8 +67,8 @@ export default function LoginPage() {
       // Redirect based on user role
       if (result.user.role === 'admin') {
         router.push('/admin/dashboard');
-      } else if (result.user.role === 'buyer') {
-        router.push('/buyer/dashboard');
+      } else if (result.user.role === 'student') {
+        router.push('/student/dashboard');
       }
     } catch (err: any) {
       setError(err.message || 'An error occurred during login');
@@ -139,9 +139,9 @@ export default function LoginPage() {
               </p>
             </div>
             <div>
-              <p className="font-medium">{DEMO_CREDENTIALS.BUYER.label}:</p>
+              <p className="font-medium">{DEMO_CREDENTIALS.STUDENT.label}:</p>
               <p className="text-muted-foreground">
-                {EMAILS.DEMO_BUYER} / {DEMO_CREDENTIALS.BUYER.password}
+                {EMAILS.DEMO_STUDENT} / {DEMO_CREDENTIALS.STUDENT.password}
               </p>
             </div>
           </div>

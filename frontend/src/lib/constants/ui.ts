@@ -16,7 +16,7 @@ export const VALIDATION_MESSAGES = {
 
 // UI Text
 export const UI_TEXT = {
-  APP_NAME: 'Smart Contact AI',
+  APP_NAME: 'Testriser',
   APP_TAGLINE: 'AI-Powered Lead Generation & Automation',
   LOGIN_TITLE: 'Sign in to your account',
   LOGOUT: 'Logout',

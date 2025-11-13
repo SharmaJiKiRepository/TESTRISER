@@ -1,6 +1,6 @@
-# Contributing to Smart Contact AI
+# Contributing to Testriser
 
-Thank you for your interest in contributing to Smart Contact AI! This document provides guidelines and instructions for contributing.
+Thank you for your interest in contributing to Testriser! This document provides guidelines and instructions for contributing.
 
 ---
 
@@ -338,4 +338,4 @@ By contributing, you agree that your contributions will be licensed under the pr
 
 ---
 
-**Thank you for contributing to Smart Contact AI! 🚀**
+**Thank you for contributing to Testriser! 🚀**
