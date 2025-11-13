@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ==============================================================================
-# SmartContact AI - Server Setup Script
+# TestRiser - Server Setup Script
 # ==============================================================================
 # Run this script on a fresh EC2 instance to install all dependencies
 #
@@ -299,11 +299,11 @@ display_summary() {
 main() {
     echo -e "${BLUE}"
     echo "======================================================"
-    echo "  SmartContact AI - Server Setup"
+    echo "  TestRiser - Server Setup"
     echo "======================================================"
     echo -e "${NC}\n"
 
-    log_warn "This script will install required dependencies for SmartContact AI"
+    log_warn "This script will install required dependencies for TestRiser"
     log_warn "Estimated time: 5-10 minutes"
     echo ""
 

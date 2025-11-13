@@ -138,12 +138,11 @@ jobs:
         run: |
           ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} << 'ENDSSH'
             echo "Creating required directories..."
-            mkdir -p $HOME/smartcontact-ai/scripts
-            mkdir -p $HOME/smartcontact-ai/config
             mkdir -p $HOME/apps/testriser/backend
             mkdir -p $HOME/apps/testriser/frontend
             mkdir -p $HOME/apps/testriser/scripts
             mkdir -p $HOME/apps/testriser/config
+            mkdir -p $HOME/logs
             echo "Directories created successfully"
           ENDSSH
 
@@ -152,19 +151,14 @@ jobs:
       # ============================================
       - name: Copy files to AWS EC2
         run: |
-          # Copy all scripts including setup scripts
+          # Copy all scripts to app directory
           rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
             ./scripts/ \
-            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/smartcontact-ai/scripts/
-
-          # Copy deployment and rollback scripts to app directory
-          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
-            ./scripts/deploy.sh ./scripts/rollback.sh \
             ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/scripts/
 
           # Make scripts executable
           ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} \
-            'chmod +x ~/smartcontact-ai/scripts/*.sh && chmod +x ~/apps/testriser/scripts/*.sh'
+            'chmod +x ~/apps/testriser/scripts/*.sh'
 
           # Copy ecosystem config
           rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
@@ -293,6 +287,9 @@ jobs:
             {
               # Run deployment steps based on what changed
               setup_swap
+
+              # Auto-install Node.js, PM2, Nginx if not present
+              auto_install_dependencies
 
               # Check and install PostgreSQL if needed (must succeed before migrations)
               if ! check_postgresql; then

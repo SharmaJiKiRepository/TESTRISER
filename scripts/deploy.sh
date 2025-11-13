@@ -152,8 +152,8 @@ check_postgresql() {
                 log_info "  Database: $DB_NAME"
                 log_info "  User: $DB_USER"
 
-                if [ -f "$HOME/smartcontact-ai/scripts/setup-postgres.sh" ]; then
-                    cd $HOME/smartcontact-ai/scripts
+                if [ -f "$HOME/apps/testriser/scripts/setup-postgres.sh" ]; then
+                    cd $HOME/apps/testriser/scripts
                     chmod +x setup-postgres.sh
 
                     # Run with auto-filled credentials (no sudo password needed on EC2)
@@ -177,17 +177,17 @@ check_postgresql() {
                         fi
                     else
                         log_error "PostgreSQL installation failed"
-                        log_warn "Please install manually: sudo ~/smartcontact-ai/scripts/setup-postgres.sh"
+                        log_warn "Please install manually: sudo ~/apps/testriser/scripts/setup-postgres.sh"
                         return 1
                     fi
                 else
                     log_error "setup-postgres.sh not found"
-                    log_warn "Install manually: sudo ~/smartcontact-ai/scripts/setup-postgres.sh"
+                    log_warn "Install manually: sudo ~/apps/testriser/scripts/setup-postgres.sh"
                     return 1
                 fi
             else
                 log_error "Could not extract credentials from DATABASE_URL"
-                log_warn "Install manually: sudo ~/smartcontact-ai/scripts/setup-postgres.sh"
+                log_warn "Install manually: sudo ~/apps/testriser/scripts/setup-postgres.sh"
                 return 1
             fi
         fi
@@ -316,8 +316,8 @@ check_cloudwatch() {
             log_warn "CloudWatch Agent is installed but not running"
             log_info "Starting CloudWatch Agent..."
 
-            if [ -f "$HOME/smartcontact-ai/scripts/setup-cloudwatch.sh" ]; then
-                cd $HOME/smartcontact-ai/scripts
+            if [ -f "$HOME/apps/testriser/scripts/setup-cloudwatch.sh" ]; then
+                cd $HOME/apps/testriser/scripts
                 sudo ./setup-cloudwatch.sh 2>&1 | tee ~/logs/cloudwatch-setup.log
 
                 if /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
@@ -347,14 +347,14 @@ check_cloudwatch() {
             log_warn "No IAM role attached - CloudWatch Agent requires IAM role with CloudWatch permissions"
             log_warn "Skipping CloudWatch setup. To enable later:"
             log_warn "  1. Attach IAM role with CloudWatchAgentServerPolicy"
-            log_warn "  2. Run: sudo ~/smartcontact-ai/scripts/setup-cloudwatch.sh"
+            log_warn "  2. Run: sudo ~/apps/testriser/scripts/setup-cloudwatch.sh"
         else
             log_info "IAM role found: $ROLE_NAME"
             log_info "Attempting automatic CloudWatch Agent installation..."
 
-            if [ -f "$HOME/smartcontact-ai/scripts/setup-cloudwatch.sh" ]; then
+            if [ -f "$HOME/apps/testriser/scripts/setup-cloudwatch.sh" ]; then
                 mkdir -p ~/logs
-                cd $HOME/smartcontact-ai/scripts
+                cd $HOME/apps/testriser/scripts
 
                 log_info "Installing CloudWatch Agent..."
                 if sudo ./setup-cloudwatch.sh 2>&1 | tee ~/logs/cloudwatch-setup.log; then
@@ -388,11 +388,11 @@ check_cloudwatch() {
                 else
                     log_warn "CloudWatch Agent installation failed"
                     log_warn "Check logs: ~/logs/cloudwatch-setup.log"
-                    log_warn "You can install manually later: sudo ~/smartcontact-ai/scripts/setup-cloudwatch.sh"
+                    log_warn "You can install manually later: sudo ~/apps/testriser/scripts/setup-cloudwatch.sh"
                 fi
             else
                 log_warn "CloudWatch setup script not found"
-                log_warn "Install manually: sudo ~/smartcontact-ai/scripts/setup-cloudwatch.sh"
+                log_warn "Install manually: sudo ~/apps/testriser/scripts/setup-cloudwatch.sh"
             fi
         fi
     fi
@@ -446,8 +446,8 @@ auto_install_dependencies() {
     if ! command -v node &> /dev/null; then
         log_warn "Node.js not found. Auto-installing..."
 
-        if [ -f "$HOME/smartcontact-ai/scripts/setup-server.sh" ]; then
-            cd $HOME/smartcontact-ai/scripts
+        if [ -f "$HOME/apps/testriser/scripts/setup-server.sh" ]; then
+            cd $HOME/apps/testriser/scripts
             chmod +x setup-server.sh
             ./setup-server.sh
             log_info "Server setup completed"
