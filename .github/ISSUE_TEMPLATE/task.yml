@@ -1,0 +1,107 @@
+name: 📋 Task / Chore
+description: General task, chore, or maintenance work
+title: "[Task]: "
+labels: ["task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Create a task for general work, refactoring, or maintenance.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Task Description
+      description: What needs to be done?
+      placeholder: Update all package dependencies to latest versions...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: type
+    attributes:
+      label: Task Type
+      description: What kind of task is this?
+      options:
+        - Refactoring
+        - Documentation
+        - Testing
+        - Dependency Update
+        - Configuration
+        - Performance
+        - Security
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Which part of the application?
+      options:
+        - Frontend
+        - Backend
+        - Database
+        - Infrastructure
+        - CI/CD
+        - Documentation
+        - Scripts
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why This Task?
+      description: Why is this task needed?
+      placeholder: This will improve... This is needed because...
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: How do we know this task is done?
+      placeholder: |
+        - [ ] All dependencies updated
+        - [ ] Tests pass
+        - [ ] Documentation updated
+    validations:
+      required: false
+
+  - type: dropdown
+    id: effort
+    attributes:
+      label: Estimated Effort
+      description: How much time will this take?
+      options:
+        - Small (< 2 hours)
+        - Medium (2-4 hours)
+        - Large (4-8 hours)
+        - Extra Large (> 8 hours)
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional Notes
+      description: Any other relevant information
+      placeholder: Related to issue #... Depends on...
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Before Starting
+      options:
+        - label: I have checked for similar existing tasks
+          required: false
+        - label: I have the necessary access/permissions
+          required: false
+        - label: I understand the task requirements
+          required: false

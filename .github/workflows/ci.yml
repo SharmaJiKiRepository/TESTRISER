@@ -1,0 +1,285 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  NODE_VERSION: '20.9.0'
+
+jobs:
+  # ============================================
+  # Backend Checks
+  # ============================================
+  backend-checks:
+    name: Backend - Lint & Type Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript type check
+        run: npm run type-check
+
+      - name: Run ESLint
+        run: npm run lint
+        continue-on-error: true
+
+  # ============================================
+  # Frontend Checks
+  # ============================================
+  frontend-checks:
+    name: Frontend - Lint & Type Check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript type check
+        run: npm run type-check
+
+      - name: Run ESLint
+        run: npm run lint
+        continue-on-error: true
+
+      - name: Run Next.js build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:5000
+
+  # ============================================
+  # Security Audit
+  # ============================================
+  security-audit:
+    name: Security Audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Audit backend dependencies
+        working-directory: ./backend
+        run: npm audit --audit-level=moderate
+        continue-on-error: true
+
+      - name: Audit frontend dependencies
+        working-directory: ./frontend
+        run: npm audit --audit-level=moderate
+        continue-on-error: true
+
+  # ============================================
+  # Code Quality with Claude AI
+  # ============================================
+  ai-code-review:
+    name: AI Code Review (Claude)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Get changed files
+        id: changed-files
+        uses: tj-actions/changed-files@v41
+        with:
+          files: |
+            **/*.ts
+            **/*.tsx
+            **/*.js
+            **/*.jsx
+
+      - name: Get PR diff
+        if: steps.changed-files.outputs.any_changed == 'true'
+        id: pr-diff
+        run: |
+          gh pr diff ${{ github.event.pull_request.number }} > pr-diff.txt
+          echo "Diff saved to pr-diff.txt"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Claude AI Code Review
+        if: steps.changed-files.outputs.any_changed == 'true'
+        uses: actions/github-script@v7
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const https = require('https');
+            const fs = require('fs');
+
+            // Read the diff from file
+            const diff = fs.readFileSync('pr-diff.txt', 'utf8');
+
+            // Prepare the review prompt
+            const reviewPrompt = `You are a senior code reviewer for LeadGen AI platform. Review this code diff and provide feedback on:
+
+            1. Code quality and best practices
+            2. Potential bugs or security issues
+            3. Performance concerns
+            4. TypeScript type safety
+            5. Adherence to project standards
+            6. JWT authentication security (if applicable)
+            7. Suggestions for improvement
+
+            Provide a concise review focusing on important issues. Use markdown formatting.
+
+            Here is the diff:
+            ${diff}`;
+
+            // Prepare Claude API request
+            const requestBody = JSON.stringify({
+              model: 'claude-3-5-sonnet-20241022',
+              max_tokens: 4096,
+              messages: [{
+                role: 'user',
+                content: reviewPrompt
+              }]
+            });
+
+            const options = {
+              hostname: 'api.anthropic.com',
+              path: '/v1/messages',
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': process.env.CLAUDE_CODE_OAUTH_TOKEN,
+                'anthropic-version': '2023-06-01',
+                'Content-Length': Buffer.byteLength(requestBody)
+              }
+            };
+
+            // Make request to Claude API
+            const response = await new Promise((resolve, reject) => {
+              const req = https.request(options, (res) => {
+                let data = '';
+                res.on('data', (chunk) => { data += chunk; });
+                res.on('end', () => {
+                  try {
+                    resolve(JSON.parse(data));
+                  } catch (e) {
+                    reject(new Error('Failed to parse Claude API response'));
+                  }
+                });
+              });
+              req.on('error', reject);
+              req.write(requestBody);
+              req.end();
+            });
+
+            // Extract review text
+            const review = response.content && response.content[0] && response.content[0].text
+              ? response.content[0].text
+              : 'No review generated';
+
+            // Post review as comment
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `## 🤖 AI Code Review (Claude)\n\n${review}\n\n---\n*Powered by Claude AI*`
+            });
+
+  # ============================================
+  # Database Schema Check
+  # ============================================
+  database-check:
+    name: Database Schema Validation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run database push (dry run)
+        run: npm run db:push
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
+          JWT_SECRET: test-secret-key-for-ci-cd-pipeline-testing-only
+
+  # ============================================
+  # Summary
+  # ============================================
+  ci-success:
+    name: CI Pipeline Success
+    runs-on: ubuntu-latest
+    needs: [backend-checks, frontend-checks, security-audit, database-check]
+    if: always() && (needs.backend-checks.result == 'success' && needs.frontend-checks.result == 'success' && needs.database-check.result == 'success')
+
+    steps:
+      - name: Success message
+        run: |
+          echo "✅ All CI checks passed successfully!"
+          echo "Backend checks: ✅"
+          echo "Frontend checks: ✅"
+          echo "Security audit: ✅"
+          echo "Database schema: ✅"

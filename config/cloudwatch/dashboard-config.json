@@ -1,0 +1,184 @@
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "properties": {
+        "metrics": [
+          ["SmartContactAI", "CPU_IDLE", { "stat": "Average" }],
+          [".", "CPU_IOWAIT", { "stat": "Average" }]
+        ],
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "title": "CPU Usage",
+        "period": 300,
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "max": 100
+          }
+        }
+      },
+      "width": 12,
+      "height": 6,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "metrics": [
+          ["SmartContactAI", "MEMORY_USED", { "stat": "Average" }],
+          [".", "SWAP_USED", { "stat": "Average" }]
+        ],
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "title": "Memory & Swap Usage",
+        "period": 300,
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "max": 100
+          }
+        }
+      },
+      "width": 12,
+      "height": 6,
+      "x": 12,
+      "y": 0
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "metrics": [["SmartContactAI", "DISK_USED", { "stat": "Average" }]],
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "title": "Disk Usage",
+        "period": 300,
+        "yAxis": {
+          "left": {
+            "min": 0,
+            "max": 100
+          }
+        }
+      },
+      "width": 12,
+      "height": 6,
+      "x": 0,
+      "y": 6
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "metrics": [
+          ["SmartContactAI", "DISK_READ_BYTES", { "stat": "Average" }],
+          [".", "DISK_WRITE_BYTES", { "stat": "Average" }]
+        ],
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "title": "Disk I/O",
+        "period": 300
+      },
+      "width": 12,
+      "height": 6,
+      "x": 12,
+      "y": 6
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "metrics": [
+          ["SmartContactAI", "TCP_ESTABLISHED", { "stat": "Average" }],
+          [".", "TCP_TIME_WAIT", { "stat": "Average" }]
+        ],
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "title": "Network Connections",
+        "period": 300
+      },
+      "width": 12,
+      "height": 6,
+      "x": 0,
+      "y": 12
+    },
+    {
+      "type": "metric",
+      "properties": {
+        "metrics": [
+          ["SmartContactAI", "PROCESSES_RUNNING", { "stat": "Average" }],
+          [".", "PROCESSES_SLEEPING", { "stat": "Average" }],
+          [".", "PROCESSES_DEAD", { "stat": "Average" }]
+        ],
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "title": "Process Status",
+        "period": 300
+      },
+      "width": 12,
+      "height": 6,
+      "x": 12,
+      "y": 12
+    },
+    {
+      "type": "log",
+      "properties": {
+        "query": "SOURCE '/smartcontactai/application/backend'\n| fields @timestamp, @message\n| filter @message like /ERROR/\n| sort @timestamp desc\n| limit 20",
+        "region": "us-east-1",
+        "stacked": false,
+        "title": "Backend Errors (Last 20)",
+        "view": "table"
+      },
+      "width": 12,
+      "height": 6,
+      "x": 0,
+      "y": 18
+    },
+    {
+      "type": "log",
+      "properties": {
+        "query": "SOURCE '/smartcontactai/postgresql'\n| fields @timestamp, @message\n| filter @message like /duration:/\n| parse @message /duration: (?<duration>\\d+\\.\\d+) ms/\n| filter duration > 1000\n| sort @timestamp desc\n| limit 20",
+        "region": "us-east-1",
+        "stacked": false,
+        "title": "Slow Queries (>1s)",
+        "view": "table"
+      },
+      "width": 12,
+      "height": 6,
+      "x": 12,
+      "y": 18
+    },
+    {
+      "type": "log",
+      "properties": {
+        "query": "SOURCE '/smartcontactai/nginx/access'\n| fields @timestamp, @message\n| stats count() as requests by bin(5m)",
+        "region": "us-east-1",
+        "stacked": false,
+        "title": "HTTP Requests (5min intervals)",
+        "view": "timeSeries"
+      },
+      "width": 12,
+      "height": 6,
+      "x": 0,
+      "y": 24
+    },
+    {
+      "type": "log",
+      "properties": {
+        "query": "SOURCE '/smartcontactai/nginx/error'\n| fields @timestamp, @message\n| sort @timestamp desc\n| limit 20",
+        "region": "us-east-1",
+        "stacked": false,
+        "title": "Nginx Errors (Last 20)",
+        "view": "table"
+      },
+      "width": 12,
+      "height": 6,
+      "x": 12,
+      "y": 24
+    }
+  ]
+}

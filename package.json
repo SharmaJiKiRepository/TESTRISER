@@ -1,0 +1,38 @@
+{
+  "name": "testriser",
+  "version": "1.0.0",
+  "description": "Testriser - NEET Exam Preparation Platform",
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "setup": "cd backend && npm run db:push && npm run seed",
+    "build:all": "cd backend && npm run build && cd ../frontend && npm run build",
+    "clean:prod": "node scripts/clean-for-production.js",
+    "kill:ports": "npx kill-port 3000 5000",
+    "predev": "npm run kill:ports",
+    "prepare": "husky || true",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,scss,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,css,scss,md}\"",
+    "format:backend": "cd backend && npm run format",
+    "format:frontend": "cd frontend && npm run format"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.6",
+    "prettier": "^3.6.2"
+  },
+  "lint-staged": {
+    "backend/src/**/*.{ts,tsx}": [
+      "prettier --write"
+    ],
+    "frontend/src/**/*.{ts,tsx,js,jsx,json,css,scss,md}": [
+      "prettier --write"
+    ],
+    "*.{json,md}": [
+      "prettier --write"
+    ]
+  }
+}

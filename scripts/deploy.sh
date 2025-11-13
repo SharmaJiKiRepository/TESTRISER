@@ -1,0 +1,506 @@
+#!/bin/bash
+
+# ==============================================================================
+# SmartContact AI - Deployment Script for AWS EC2
+# ==============================================================================
+
+set -e  # Exit on any error
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+# Print colored messages
+log_info() {
+    echo -e "${GREEN}✓${NC} $1"
+}
+
+log_warn() {
+    echo -e "${YELLOW}⚠${NC} $1"
+}
+
+log_error() {
+    echo -e "${RED}✗${NC} $1"
+}
+
+# ==============================================================================
+# Setup Swap Memory (for memory-constrained instances)
+# ==============================================================================
+setup_swap() {
+    log_info "Checking swap configuration..."
+    if [ ! -f /swapfile ]; then
+        log_warn "Swap not found. Setting up 2GB swap space..."
+        sudo fallocate -l 2G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=2048
+        sudo chmod 600 /swapfile
+        sudo mkswap /swapfile
+        sudo swapon /swapfile
+
+        # Make swap permanent
+        if ! grep -q '/swapfile' /etc/fstab; then
+            echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+        fi
+        log_info "Swap enabled successfully"
+    else
+        sudo swapon /swapfile 2>/dev/null || log_info "Swap already active"
+    fi
+}
+
+# ==============================================================================
+# Create Required Directories
+# ==============================================================================
+create_directories() {
+    log_info "Creating application directories..."
+    mkdir -p ~/apps/testriser/backend
+    mkdir -p ~/apps/testriser/frontend
+    mkdir -p ~/apps/testriser/logs  # For PM2 and application logs (CloudWatch)
+    mkdir -p ~/logs  # For deployment logs (CloudWatch)
+}
+
+# ==============================================================================
+# Install Backend Dependencies
+# ==============================================================================
+install_backend_deps() {
+    log_info "Installing backend dependencies..."
+
+    # Load NVM
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    cd ~/apps/testriser/backend
+
+    export NODE_OPTIONS="--max-old-space-size=2048"
+    npm ci --omit=dev --prefer-offline --no-audit || \
+    npm install --omit=dev --prefer-offline --no-audit
+
+    log_info "Backend dependencies installed"
+}
+
+# ==============================================================================
+# Install Frontend Dependencies
+# ==============================================================================
+install_frontend_deps() {
+    log_info "Installing frontend dependencies..."
+
+    # Load NVM
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    cd ~/apps/testriser/frontend
+
+    export NODE_OPTIONS="--max-old-space-size=2048"
+    npm ci --omit=dev --prefer-offline --no-audit || \
+    npm install --omit=dev --prefer-offline --no-audit
+
+    log_info "Frontend dependencies installed"
+}
+
+# ==============================================================================
+# Create Database Backup
+# ==============================================================================
+backup_database() {
+    log_info "Creating database backup..."
+
+    # Load NVM
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    cd ~/apps/testriser/backend
+
+    # Create backup directory if it doesn't exist
+    mkdir -p ~/apps/testriser/backups/database
+
+    # Run backup script
+    if npm run db:backup 2>/dev/null; then
+        log_info "Database backup completed successfully"
+    else
+        log_warn "Database backup failed or pg_dump not available"
+        log_warn "Continuing with deployment..."
+    fi
+}
+
+# ==============================================================================
+# Check PostgreSQL Installation (Auto-install if needed)
+# ==============================================================================
+check_postgresql() {
+    # Check if using remote database (Supabase, AWS RDS, etc.)
+    if [[ "$DATABASE_URL" == *"supabase.com"* ]] || \
+       [[ "$DATABASE_URL" == *"amazonaws.com"* ]] || \
+       [[ "$DATABASE_URL" == *"rds.amazonaws.com"* ]]; then
+        log_info "Using remote database (Supabase/AWS) - local PostgreSQL not required"
+        return 0
+    fi
+
+    # Check if using localhost database
+    if [[ "$DATABASE_URL" == *"localhost"* ]] || [[ "$DATABASE_URL" == *"127.0.0.1"* ]]; then
+        if command -v psql &> /dev/null; then
+            log_info "PostgreSQL is installed and configured for localhost"
+            return 0
+        else
+            log_warn "DATABASE_URL points to localhost but PostgreSQL is not installed!"
+            log_warn "Attempting automatic installation..."
+
+            # Extract credentials from DATABASE_URL
+            # Format: postgresql://user:password@localhost:5432/database
+            if [[ "$DATABASE_URL" =~ postgresql://([^:]+):([^@]+)@[^/]+/([^?]+) ]]; then
+                DB_USER="${BASH_REMATCH[1]}"
+                DB_PASSWORD="${BASH_REMATCH[2]}"
+                DB_NAME="${BASH_REMATCH[3]}"
+
+                log_info "Extracted credentials from DATABASE_URL"
+                log_info "  Database: $DB_NAME"
+                log_info "  User: $DB_USER"
+
+                if [ -f "$HOME/smartcontact-ai/scripts/setup-postgres.sh" ]; then
+                    cd $HOME/smartcontact-ai/scripts
+                    chmod +x setup-postgres.sh
+
+                    # Run with auto-filled credentials (no sudo password needed on EC2)
+                    log_info "Installing PostgreSQL with automatic configuration..."
+
+                    # Pass credentials as arguments (non-interactive mode)
+                    if sudo ./setup-postgres.sh "$DB_NAME" "$DB_USER" "$DB_PASSWORD" 2>&1; then
+                        log_info "PostgreSQL installed successfully!"
+
+                        # Wait a moment for service to fully start
+                        sleep 5
+
+                        # Verify PostgreSQL is running
+                        if sudo systemctl is-active --quiet postgresql; then
+                            log_info "PostgreSQL service is running"
+                            return 0
+                        else
+                            log_error "PostgreSQL installed but service failed to start"
+                            sudo systemctl status postgresql
+                            return 1
+                        fi
+                    else
+                        log_error "PostgreSQL installation failed"
+                        log_warn "Please install manually: sudo ~/smartcontact-ai/scripts/setup-postgres.sh"
+                        return 1
+                    fi
+                else
+                    log_error "setup-postgres.sh not found"
+                    log_warn "Install manually: sudo ~/smartcontact-ai/scripts/setup-postgres.sh"
+                    return 1
+                fi
+            else
+                log_error "Could not extract credentials from DATABASE_URL"
+                log_warn "Install manually: sudo ~/smartcontact-ai/scripts/setup-postgres.sh"
+                return 1
+            fi
+        fi
+    else
+        # External database that's not localhost
+        log_info "Using external database - local PostgreSQL not required"
+        return 0
+    fi
+}
+
+# ==============================================================================
+# Run Database Migrations
+# ==============================================================================
+run_migrations() {
+    log_info "Running database migrations..."
+
+    # Load NVM
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    cd ~/apps/testriser/backend
+    npm run db:push
+    log_info "Database migrations completed"
+}
+
+# ==============================================================================
+# Seed Database with Demo Data
+# ==============================================================================
+seed_database() {
+    log_info "Seeding database with demo data..."
+
+    # Load NVM
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    cd ~/apps/testriser/backend
+
+    # Run seed script
+    if npm run seed:prod 2>&1 | tee /tmp/seed_output.log; then
+        log_info "Database seeding completed successfully"
+
+        # Show seeded credentials
+        if grep -q "Demo Credentials" /tmp/seed_output.log; then
+            echo ""
+            log_info "Demo credentials are ready:"
+            grep -A 3 "Demo Credentials" /tmp/seed_output.log
+        fi
+    else
+        log_warn "Database seeding failed or users already exist"
+        log_warn "Check logs at /tmp/seed_output.log for details"
+    fi
+}
+
+# ==============================================================================
+# Setup and Configure Nginx
+# ==============================================================================
+setup_nginx() {
+    log_info "Setting up Nginx reverse proxy..."
+
+    # Check if nginx is installed
+    if ! command -v nginx &> /dev/null; then
+        log_warn "Nginx not found. Installing..."
+        sudo apt-get update -qq
+        sudo apt-get install -y nginx
+        log_info "Nginx installed successfully"
+    else
+        log_info "Nginx is already installed"
+    fi
+
+    # Copy nginx configuration
+    if [ -f ~/apps/testriser/config/nginx/testriser.conf ]; then
+        log_info "Deploying nginx configuration..."
+        sudo cp ~/apps/testriser/config/nginx/testriser.conf /etc/nginx/sites-available/testriser
+
+        # Create symlink if it doesn't exist
+        if [ ! -L /etc/nginx/sites-enabled/testriser ]; then
+            sudo ln -sf /etc/nginx/sites-available/testriser /etc/nginx/sites-enabled/testriser
+        fi
+
+        # Remove default nginx site if it exists
+        if [ -L /etc/nginx/sites-enabled/default ]; then
+            sudo rm /etc/nginx/sites-enabled/default
+        fi
+
+        # Test nginx configuration
+        if sudo nginx -t; then
+            log_info "Nginx configuration is valid"
+            sudo systemctl restart nginx
+            sudo systemctl enable nginx
+            log_info "Nginx restarted and enabled"
+        else
+            log_error "Nginx configuration test failed!"
+            return 1
+        fi
+    else
+        log_warn "Nginx config file not found, skipping nginx setup"
+    fi
+}
+
+# ==============================================================================
+# Check CloudWatch Agent Status (Auto-install if needed)
+# ==============================================================================
+check_cloudwatch() {
+    if command -v /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl &> /dev/null; then
+        log_info "CloudWatch Agent is installed"
+
+        # Check if running
+        if /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+            -a query -m ec2 -c default 2>/dev/null | grep -q "running"; then
+            log_info "CloudWatch Agent is running - logs are being sent to CloudWatch"
+
+            # Ensure permissions are correct (in case they were missing before)
+            sudo usermod -a -G adm cwagent 2>/dev/null || true
+            chmod o+x $HOME 2>/dev/null || true  # Allow cwagent to traverse home directory
+            chmod 755 ~/apps/testriser/logs 2>/dev/null || true
+            chmod 755 ~/logs 2>/dev/null || true
+            chmod 644 ~/logs/deployment-*.log 2>/dev/null || true
+        else
+            log_warn "CloudWatch Agent is installed but not running"
+            log_info "Starting CloudWatch Agent..."
+
+            if [ -f "$HOME/smartcontact-ai/scripts/setup-cloudwatch.sh" ]; then
+                cd $HOME/smartcontact-ai/scripts
+                sudo ./setup-cloudwatch.sh 2>&1 | tee ~/logs/cloudwatch-setup.log
+
+                if /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+                    -a query -m ec2 -c default 2>/dev/null | grep -q "running"; then
+                    log_info "CloudWatch Agent started successfully"
+
+                    # Fix permissions for CloudWatch Agent
+                    log_info "Configuring CloudWatch Agent permissions..."
+                    sudo usermod -a -G adm cwagent 2>/dev/null || true
+                    chmod o+x $HOME 2>/dev/null || true  # Allow cwagent to traverse home directory
+                    chmod 755 ~/apps/testriser/logs 2>/dev/null || true
+                    chmod 755 ~/logs 2>/dev/null || true
+                    chmod 644 ~/logs/deployment-*.log 2>/dev/null || true
+                    sudo systemctl restart amazon-cloudwatch-agent 2>/dev/null || true
+                else
+                    log_warn "CloudWatch Agent failed to start - check ~/logs/cloudwatch-setup.log"
+                fi
+            fi
+        fi
+    else
+        log_warn "CloudWatch Agent is not installed"
+
+        # Check if IAM role exists (required for CloudWatch)
+        ROLE_NAME=$(curl -s http://169.254.169.254/latest/meta-data/iam/security-credentials/ 2>/dev/null)
+
+        if [ -z "$ROLE_NAME" ]; then
+            log_warn "No IAM role attached - CloudWatch Agent requires IAM role with CloudWatch permissions"
+            log_warn "Skipping CloudWatch setup. To enable later:"
+            log_warn "  1. Attach IAM role with CloudWatchAgentServerPolicy"
+            log_warn "  2. Run: sudo ~/smartcontact-ai/scripts/setup-cloudwatch.sh"
+        else
+            log_info "IAM role found: $ROLE_NAME"
+            log_info "Attempting automatic CloudWatch Agent installation..."
+
+            if [ -f "$HOME/smartcontact-ai/scripts/setup-cloudwatch.sh" ]; then
+                mkdir -p ~/logs
+                cd $HOME/smartcontact-ai/scripts
+
+                log_info "Installing CloudWatch Agent..."
+                if sudo ./setup-cloudwatch.sh 2>&1 | tee ~/logs/cloudwatch-setup.log; then
+                    log_info "CloudWatch Agent installed successfully"
+
+                    # Fix permissions for CloudWatch Agent
+                    log_info "Configuring CloudWatch Agent permissions..."
+
+                    # Add cwagent user to adm group (for system logs)
+                    sudo usermod -a -G adm cwagent 2>/dev/null || true
+
+                    # Allow cwagent to traverse home directory
+                    chmod o+x $HOME 2>/dev/null || true
+
+                    # Ensure application log directories have proper permissions
+                    chmod 755 ~/apps/testriser/logs 2>/dev/null || true
+                    chmod 755 ~/logs 2>/dev/null || true
+
+                    # Fix permissions on existing deployment logs
+                    chmod 644 ~/logs/deployment-*.log 2>/dev/null || true
+
+                    # Restart CloudWatch Agent to apply permission changes
+                    sudo systemctl restart amazon-cloudwatch-agent 2>/dev/null || \
+                    sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+                        -a stop -m ec2 && \
+                    sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+                        -a fetch-config -m ec2 -s \
+                        -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+
+                    log_info "Logs are now being sent to CloudWatch"
+                else
+                    log_warn "CloudWatch Agent installation failed"
+                    log_warn "Check logs: ~/logs/cloudwatch-setup.log"
+                    log_warn "You can install manually later: sudo ~/smartcontact-ai/scripts/setup-cloudwatch.sh"
+                fi
+            else
+                log_warn "CloudWatch setup script not found"
+                log_warn "Install manually: sudo ~/smartcontact-ai/scripts/setup-cloudwatch.sh"
+            fi
+        fi
+    fi
+}
+
+# ==============================================================================
+# Start/Restart Services with PM2
+# ==============================================================================
+start_services() {
+    log_info "Starting services with PM2..."
+
+    # Load NVM
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    cd ~/apps/testriser
+
+    # Stop existing processes
+    pm2 delete all || true
+
+    # Start all services using ecosystem config
+    pm2 start ecosystem.config.js
+
+    # Save PM2 process list
+    pm2 save
+
+    # Setup PM2 to start on system reboot
+    # Get the PM2 startup command
+    STARTUP_CMD=$(pm2 startup systemd -u $USER --hp $HOME | grep 'sudo env')
+    if [ ! -z "$STARTUP_CMD" ]; then
+        log_info "Setting up PM2 startup script..."
+        eval $STARTUP_CMD 2>/dev/null || log_warn "PM2 startup already configured"
+    fi
+
+    # Show status
+    pm2 status
+
+    log_info "Services started successfully"
+
+    # Check CloudWatch status
+    check_cloudwatch
+}
+
+# ==============================================================================
+# Auto-Install Missing Components
+# ==============================================================================
+auto_install_dependencies() {
+    log_info "Checking server dependencies..."
+
+    # Check if Node.js is installed
+    if ! command -v node &> /dev/null; then
+        log_warn "Node.js not found. Auto-installing..."
+
+        if [ -f "$HOME/smartcontact-ai/scripts/setup-server.sh" ]; then
+            cd $HOME/smartcontact-ai/scripts
+            chmod +x setup-server.sh
+            ./setup-server.sh
+            log_info "Server setup completed"
+        else
+            log_error "setup-server.sh not found. Please run it manually."
+            return 1
+        fi
+    else
+        log_info "Node.js already installed: $(node --version)"
+    fi
+
+    # Load NVM after potential installation
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    # Check if PM2 is installed
+    if ! command -v pm2 &> /dev/null; then
+        log_warn "PM2 not found. Installing..."
+        npm install -g pm2
+        log_info "PM2 installed"
+    else
+        log_info "PM2 already installed: v$(pm2 --version)"
+    fi
+
+    # Check if Nginx is installed
+    if ! command -v nginx &> /dev/null; then
+        log_warn "Nginx not found. Installing..."
+        sudo apt-get update -qq
+        sudo apt-get install -y nginx
+        sudo systemctl enable nginx
+        sudo systemctl start nginx
+        log_info "Nginx installed and started"
+    else
+        log_info "Nginx already installed"
+    fi
+
+    log_info "All dependencies verified"
+}
+
+# ==============================================================================
+# Main Deployment Flow
+# ==============================================================================
+main() {
+    log_info "Starting deployment..."
+
+    # Auto-install missing dependencies
+    auto_install_dependencies
+
+    # Load NVM
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    # Run deployment steps
+    setup_swap
+    create_directories
+
+    log_info "Deployment preparation complete"
+}
+
+# Run main if script is executed directly
+if [ "${BASH_SOURCE[0]}" == "${0}" ]; then
+    main "$@"
+fi

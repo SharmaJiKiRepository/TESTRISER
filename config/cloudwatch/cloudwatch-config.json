@@ -1,0 +1,229 @@
+{
+  "agent": {
+    "metrics_collection_interval": 60,
+    "run_as_user": "cwagent"
+  },
+  "logs": {
+    "logs_collected": {
+      "files": {
+        "collect_list": [
+          {
+            "file_path": "/home/ubuntu/apps/smartcontactai/logs/backend-out.log",
+            "log_group_name": "/smartcontactai/application/backend",
+            "log_stream_name": "{instance_id}/stdout",
+            "retention_in_days": 7,
+            "timezone": "UTC"
+          },
+          {
+            "file_path": "/home/ubuntu/apps/smartcontactai/logs/backend-error.log",
+            "log_group_name": "/smartcontactai/application/backend",
+            "log_stream_name": "{instance_id}/stderr",
+            "retention_in_days": 7,
+            "timezone": "UTC"
+          },
+          {
+            "file_path": "/home/ubuntu/apps/smartcontactai/logs/frontend-out.log",
+            "log_group_name": "/smartcontactai/application/frontend",
+            "log_stream_name": "{instance_id}/stdout",
+            "retention_in_days": 7,
+            "timezone": "UTC"
+          },
+          {
+            "file_path": "/home/ubuntu/apps/smartcontactai/logs/frontend-error.log",
+            "log_group_name": "/smartcontactai/application/frontend",
+            "log_stream_name": "{instance_id}/stderr",
+            "retention_in_days": 7,
+            "timezone": "UTC"
+          },
+          {
+            "file_path": "/var/log/postgresql/postgresql-*.log",
+            "log_group_name": "/smartcontactai/postgresql",
+            "log_stream_name": "{instance_id}/postgresql",
+            "retention_in_days": 7,
+            "timezone": "UTC",
+            "multi_line_start_pattern": "^\\d{4}-\\d{2}-\\d{2}"
+          },
+          {
+            "file_path": "/var/log/nginx/access.log",
+            "log_group_name": "/smartcontactai/nginx/access",
+            "log_stream_name": "{instance_id}",
+            "retention_in_days": 7,
+            "timezone": "UTC"
+          },
+          {
+            "file_path": "/var/log/nginx/error.log",
+            "log_group_name": "/smartcontactai/nginx/error",
+            "log_stream_name": "{instance_id}",
+            "retention_in_days": 7,
+            "timezone": "UTC"
+          },
+          {
+            "file_path": "/var/log/syslog",
+            "log_group_name": "/smartcontactai/system/syslog",
+            "log_stream_name": "{instance_id}",
+            "retention_in_days": 3,
+            "timezone": "UTC"
+          },
+          {
+            "file_path": "/home/ubuntu/logs/deployment-*.log",
+            "log_group_name": "/smartcontactai/deployment",
+            "log_stream_name": "{instance_id}/deployment",
+            "retention_in_days": 14,
+            "timezone": "UTC",
+            "multi_line_start_pattern": "^\\[\\d{4}-\\d{2}-\\d{2}"
+          },
+          {
+            "file_path": "/home/ubuntu/logs/postgresql-setup.log",
+            "log_group_name": "/smartcontactai/setup",
+            "log_stream_name": "{instance_id}/postgresql",
+            "retention_in_days": 30,
+            "timezone": "UTC"
+          }
+        ]
+      }
+    },
+    "log_stream_name": "{instance_id}"
+  },
+  "metrics": {
+    "namespace": "SmartContactAI",
+    "metrics_collected": {
+      "cpu": {
+        "measurement": [
+          {
+            "name": "cpu_usage_idle",
+            "rename": "CPU_IDLE",
+            "unit": "Percent"
+          },
+          {
+            "name": "cpu_usage_iowait",
+            "rename": "CPU_IOWAIT",
+            "unit": "Percent"
+          },
+          "cpu_time_guest"
+        ],
+        "metrics_collection_interval": 60,
+        "resources": ["*"],
+        "totalcpu": false
+      },
+      "disk": {
+        "measurement": [
+          {
+            "name": "used_percent",
+            "rename": "DISK_USED",
+            "unit": "Percent"
+          },
+          {
+            "name": "inodes_free",
+            "rename": "DISK_INODES_FREE",
+            "unit": "Count"
+          }
+        ],
+        "metrics_collection_interval": 60,
+        "resources": ["*"]
+      },
+      "diskio": {
+        "measurement": [
+          {
+            "name": "io_time",
+            "rename": "DISK_IO_TIME",
+            "unit": "Milliseconds"
+          },
+          {
+            "name": "write_bytes",
+            "rename": "DISK_WRITE_BYTES",
+            "unit": "Bytes"
+          },
+          {
+            "name": "read_bytes",
+            "rename": "DISK_READ_BYTES",
+            "unit": "Bytes"
+          },
+          {
+            "name": "writes",
+            "rename": "DISK_WRITES",
+            "unit": "Count"
+          },
+          {
+            "name": "reads",
+            "rename": "DISK_READS",
+            "unit": "Count"
+          }
+        ],
+        "metrics_collection_interval": 60,
+        "resources": ["*"]
+      },
+      "mem": {
+        "measurement": [
+          {
+            "name": "mem_used_percent",
+            "rename": "MEMORY_USED",
+            "unit": "Percent"
+          },
+          {
+            "name": "mem_available",
+            "rename": "MEMORY_AVAILABLE",
+            "unit": "Megabytes"
+          },
+          {
+            "name": "mem_used",
+            "rename": "MEMORY_USED_MB",
+            "unit": "Megabytes"
+          }
+        ],
+        "metrics_collection_interval": 60
+      },
+      "netstat": {
+        "measurement": [
+          {
+            "name": "tcp_established",
+            "rename": "TCP_ESTABLISHED",
+            "unit": "Count"
+          },
+          {
+            "name": "tcp_time_wait",
+            "rename": "TCP_TIME_WAIT",
+            "unit": "Count"
+          }
+        ],
+        "metrics_collection_interval": 60
+      },
+      "swap": {
+        "measurement": [
+          {
+            "name": "swap_used_percent",
+            "rename": "SWAP_USED",
+            "unit": "Percent"
+          }
+        ],
+        "metrics_collection_interval": 60
+      },
+      "processes": {
+        "measurement": [
+          {
+            "name": "running",
+            "rename": "PROCESSES_RUNNING",
+            "unit": "Count"
+          },
+          {
+            "name": "sleeping",
+            "rename": "PROCESSES_SLEEPING",
+            "unit": "Count"
+          },
+          {
+            "name": "dead",
+            "rename": "PROCESSES_DEAD",
+            "unit": "Count"
+          }
+        ],
+        "metrics_collection_interval": 60
+      }
+    },
+    "append_dimensions": {
+      "InstanceId": "${aws:InstanceId}",
+      "InstanceType": "${aws:InstanceType}",
+      "ImageId": "${aws:ImageId}",
+      "AutoScalingGroupName": "${aws:AutoScalingGroupName}"
+    },
+    "aggregation_dimensions": [["InstanceId"], ["InstanceType"], ["InstanceId", "InstanceType"]]
+  }
+}

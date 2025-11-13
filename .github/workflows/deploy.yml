@@ -1,0 +1,533 @@
+name: Deploy to AWS EC2
+
+on:
+  workflow_run:
+    workflows: ["CI/CD Pipeline"]
+    types:
+      - completed
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deployment_tag:
+        description: 'Deployment tag to deploy (e.g., deploy-20251104-083652). Leave empty for latest.'
+        required: false
+        type: string
+      skip_tests:
+        description: 'Skip health checks (for emergency deployments)'
+        required: false
+        type: boolean
+        default: false
+
+env:
+  NODE_VERSION: '20.9.0'
+
+jobs:
+  # ============================================
+  # Deploy to AWS EC2
+  # ============================================
+  deploy:
+    name: Deploy to AWS EC2
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+
+    permissions:
+      contents: write  # Required to push tags
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.deployment_tag || github.ref }}
+          fetch-depth: 0  # Fetch all history for tags
+          token: ${{ secrets.GITHUB_TOKEN }}  # Use token with write permissions
+
+      - name: Display deployment information
+        run: |
+          if [ -n "${{ github.event.inputs.deployment_tag }}" ]; then
+            echo "🎯 Manual deployment requested"
+            echo "📌 Deploying tag: ${{ github.event.inputs.deployment_tag }}"
+            echo "⚠️  Skip health checks: ${{ github.event.inputs.skip_tests }}"
+          else
+            echo "🚀 Automatic deployment"
+            echo "📝 Branch: ${{ github.ref_name }}"
+            echo "💾 Commit: ${{ github.sha }}"
+          fi
+
+      - name: Detect changed files
+        id: changes
+        run: |
+          echo "Detecting changed files..."
+
+          # Get changed files between HEAD and previous commit
+          CHANGED_FILES=$(git diff --name-only HEAD^ HEAD)
+
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+
+          # Check if backend files changed
+          if echo "$CHANGED_FILES" | grep -qE '^backend/|^ecosystem\.config\.js|^scripts/deploy\.sh'; then
+            echo "backend_changed=true" >> $GITHUB_OUTPUT
+            echo "✓ Backend files changed"
+          else
+            echo "backend_changed=false" >> $GITHUB_OUTPUT
+            echo "○ No backend changes"
+          fi
+
+          # Check if frontend files changed
+          if echo "$CHANGED_FILES" | grep -qE '^frontend/|^ecosystem\.config\.js|^scripts/deploy\.sh'; then
+            echo "frontend_changed=true" >> $GITHUB_OUTPUT
+            echo "✓ Frontend files changed"
+          else
+            echo "frontend_changed=false" >> $GITHUB_OUTPUT
+            echo "○ No frontend changes"
+          fi
+
+          # Check if nginx config changed
+          if echo "$CHANGED_FILES" | grep -qE '^config/nginx/'; then
+            echo "nginx_changed=true" >> $GITHUB_OUTPUT
+            echo "✓ Nginx config changed"
+          else
+            echo "nginx_changed=false" >> $GITHUB_OUTPUT
+            echo "○ No nginx changes"
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # ============================================
+      # Build Backend
+      # ============================================
+      - name: Build backend
+        if: steps.changes.outputs.backend_changed == 'true'
+        working-directory: ./backend
+        run: |
+          echo "Building backend..."
+          npm ci
+          npm run build
+
+      # ============================================
+      # Build Frontend
+      # ============================================
+      - name: Build frontend
+        if: steps.changes.outputs.frontend_changed == 'true'
+        working-directory: ./frontend
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.AWS_ALB_URL }}
+        run: |
+          echo "Building frontend..."
+          echo "API URL: ${{ secrets.AWS_ALB_URL }}"
+          npm ci
+          npm run build
+
+      # ============================================
+      # Setup SSH Key
+      # ============================================
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.AWS_EC2_PEM_KEY }}" > ~/.ssh/deploy_key.pem
+          chmod 600 ~/.ssh/deploy_key.pem
+          ssh-keyscan -H ${{ secrets.AWS_EC2_IP }} >> ~/.ssh/known_hosts
+
+      # ============================================
+      # Create Directories on EC2
+      # ============================================
+      - name: Create directories on EC2
+        run: |
+          ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} << 'ENDSSH'
+            echo "Creating required directories..."
+            mkdir -p $HOME/smartcontact-ai/scripts
+            mkdir -p $HOME/smartcontact-ai/config
+            mkdir -p $HOME/apps/testriser
+            echo "Directories created successfully"
+          ENDSSH
+
+      # ============================================
+      # Copy Deployment Files to EC2
+      # ============================================
+      - name: Copy files to AWS EC2
+        run: |
+          # Copy all scripts including setup scripts
+          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+            ./scripts/ \
+            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/smartcontact-ai/scripts/
+
+          # Copy deployment and rollback scripts to app directory
+          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+            ./scripts/deploy.sh ./scripts/rollback.sh \
+            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/scripts/
+
+          # Make scripts executable
+          ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} \
+            'chmod +x ~/smartcontact-ai/scripts/*.sh && chmod +x ~/apps/testriser/scripts/*.sh'
+
+          # Copy ecosystem config
+          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+            ./ecosystem.config.js \
+            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/
+
+          # Copy nginx configuration
+          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+            ./config/ \
+            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/config/
+
+          # Copy backend files (if changed)
+          if [ "${{ steps.changes.outputs.backend_changed }}" == "true" ]; then
+            echo "Copying backend files..."
+            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+              --exclude 'node_modules' \
+              --exclude '.env' \
+              --exclude 'dist' \
+              ./backend/ \
+              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/backend/
+
+            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+              ./backend/dist/ \
+              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/backend/dist/
+          else
+            echo "Skipping backend files (no changes)"
+          fi
+
+          # Copy frontend files (if changed)
+          if [ "${{ steps.changes.outputs.frontend_changed }}" == "true" ]; then
+            echo "Copying frontend files..."
+            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+              --exclude 'node_modules' \
+              --exclude '.env.local' \
+              --exclude '.next' \
+              ./frontend/ \
+              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/frontend/
+
+            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+              ./frontend/.next/ \
+              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/frontend/.next/
+          else
+            echo "Skipping frontend files (no changes)"
+          fi
+
+      # ============================================
+      # Setup Environment Variables
+      # ============================================
+      - name: Setup environment variables
+        run: |
+          echo "Creating backend .env from GitHub Secrets..."
+          ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} '
+            # Backend .env
+            echo "NODE_ENV=production" > ~/apps/testriser/backend/.env
+            echo "PORT=5000" >> ~/apps/testriser/backend/.env
+            echo "DATABASE_URL=${{ secrets.DATABASE_URL }}" >> ~/apps/testriser/backend/.env
+            echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> ~/apps/testriser/backend/.env
+            echo "JWT_EXPIRES_IN=7d" >> ~/apps/testriser/backend/.env
+            echo "FRONTEND_URL=${{ secrets.AWS_ALB_URL }}" >> ~/apps/testriser/backend/.env
+            echo "CORS_ORIGIN=${{ secrets.AWS_ALB_URL }}" >> ~/apps/testriser/backend/.env
+
+            # Frontend .env.local
+            echo "NEXT_PUBLIC_API_URL=${{ secrets.AWS_ALB_URL }}" > ~/apps/testriser/frontend/.env.local
+            echo "JWT_SECRET=${{ secrets.JWT_SECRET }}" >> ~/apps/testriser/frontend/.env.local
+          '
+          echo "Environment files created successfully"
+
+      # ============================================
+      # Run Deployment Script
+      # ============================================
+      - name: Run deployment on EC2
+        run: |
+          # Pass deployment flags to the server
+          BACKEND_CHANGED="${{ steps.changes.outputs.backend_changed }}"
+          FRONTEND_CHANGED="${{ steps.changes.outputs.frontend_changed }}"
+          NGINX_CHANGED="${{ steps.changes.outputs.nginx_changed }}"
+
+          ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} << ENDSSH
+            # Create logs directory if it doesn't exist
+            mkdir -p ~/logs
+
+            # Ensure directory is readable by CloudWatch Agent
+            chmod 755 ~/logs
+
+            # Create deployment log file with timestamp
+            DEPLOY_LOG=~/logs/deployment-\$(date +%Y%m%d-%H%M%S).log
+
+            # Log deployment start
+            {
+              echo "======================================================================"
+              echo "[$(date '+%Y-%m-%d %H:%M:%S')] Deployment Started"
+              echo "======================================================================"
+              echo "Commit: ${{ github.sha }}"
+              echo "Branch: ${{ github.ref_name }}"
+              echo "Triggered by: ${{ github.actor }}"
+
+              # Check if deploying specific tag
+              if [ -n "${{ github.event.inputs.deployment_tag }}" ]; then
+                echo "Deployment Type: Manual (Tag Deployment)"
+                echo "Target Tag: ${{ github.event.inputs.deployment_tag }}"
+
+                # Checkout the specified tag
+                cd ~/apps/testriser
+                git fetch --tags
+                git checkout ${{ github.event.inputs.deployment_tag }}
+                echo "✓ Checked out tag: ${{ github.event.inputs.deployment_tag }}"
+              else
+                echo "Deployment Type: Automatic (Branch Deployment)"
+              fi
+
+              echo ""
+            } | tee -a \$DEPLOY_LOG
+
+            # Source deployment script functions
+            source ~/apps/testriser/scripts/deploy.sh
+
+            {
+              echo "Deployment Configuration:"
+              echo "  Backend changed: $BACKEND_CHANGED"
+              echo "  Frontend changed: $FRONTEND_CHANGED"
+              echo "  Nginx changed: $NGINX_CHANGED"
+              echo ""
+            } | tee -a \$DEPLOY_LOG
+
+            # Run deployment steps (wrapped in subshell to capture all output)
+            {
+              # Run deployment steps based on what changed
+              setup_swap
+
+              # Check and install PostgreSQL if needed (must succeed before migrations)
+              if ! check_postgresql; then
+                echo "❌ PostgreSQL check failed. Cannot proceed with deployment."
+                exit 1
+              fi
+
+              if [ "$BACKEND_CHANGED" == "true" ]; then
+                echo "Deploying backend..."
+
+                # Create backup before deployment
+                backup_database
+
+                install_backend_deps
+                run_migrations
+                seed_database
+              else
+                echo "Skipping backend deployment (no changes)"
+              fi
+
+              if [ "$FRONTEND_CHANGED" == "true" ]; then
+                echo "Deploying frontend..."
+                install_frontend_deps
+              else
+                echo "Skipping frontend deployment (no changes)"
+              fi
+
+              # Restart services if either backend or frontend changed
+              if [ "$BACKEND_CHANGED" == "true" ] || [ "$FRONTEND_CHANGED" == "true" ]; then
+                echo "Restarting services..."
+                start_services
+              else
+                echo "No service restart needed"
+              fi
+
+              # Update nginx if config changed
+              if [ "$NGINX_CHANGED" == "true" ]; then
+                echo "Updating nginx configuration..."
+                setup_nginx
+              else
+                echo "Skipping nginx update (no changes)"
+              fi
+
+              # Setup CloudWatch Agent for logging (if not already installed)
+              echo ""
+              echo "Checking CloudWatch Agent..."
+              check_cloudwatch
+
+              echo ""
+              echo "======================================================================"
+              echo "[$(date '+%Y-%m-%d %H:%M:%S')] Deployment Completed Successfully"
+              echo "======================================================================"
+            } 2>&1 | tee -a \$DEPLOY_LOG
+
+            # Fix permissions for CloudWatch Agent to access logs
+            chmod o+x \$HOME 2>/dev/null || true  # Allow cwagent to traverse home directory
+            chmod 644 \$DEPLOY_LOG 2>/dev/null || true
+            chmod 755 ~/logs 2>/dev/null || true
+
+            echo "📋 Deployment log saved to: \$DEPLOY_LOG"
+          ENDSSH
+
+      # ============================================
+      # Verify Deployment
+      # ============================================
+      - name: Verify deployment
+        id: verify
+        if: github.event.inputs.skip_tests != 'true'
+        continue-on-error: true
+        run: |
+          echo "Waiting for services to start..."
+          sleep 30
+
+          # Check backend health via ALB
+          echo "Checking backend health via ALB..."
+          if ! curl -f ${{ secrets.AWS_ALB_URL }}/health; then
+            echo "❌ Backend health check failed"
+            exit 1
+          fi
+          echo "✅ Backend is healthy"
+
+          # Check frontend via ALB
+          echo "Checking frontend via ALB..."
+          if ! curl -f ${{ secrets.AWS_ALB_URL }}/; then
+            echo "❌ Frontend health check failed"
+            exit 1
+          fi
+          echo "✅ Frontend is healthy"
+
+          # Check API endpoint
+          echo "Checking API endpoint..."
+          if ! curl -f ${{ secrets.AWS_ALB_URL }}/api-docs; then
+            echo "❌ API docs check failed"
+            exit 1
+          fi
+          echo "✅ API docs accessible"
+
+          echo "✅ All services are running successfully via Nginx"
+
+      # ============================================
+      # Rollback on Failure
+      # ============================================
+      - name: Rollback on health check failure
+        if: steps.verify.outcome == 'failure'
+        run: |
+          echo "⚠️  Health checks failed! Initiating automatic rollback..."
+
+          ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} << 'ENDSSH'
+            cd ~/apps/testriser
+
+            # Run rollback (automatically rolls back to previous commit)
+            echo "yes" | ./scripts/rollback.sh
+
+            echo "🔄 Rollback completed - reverted to previous working version"
+          ENDSSH
+
+          # Fail the workflow after rollback
+          echo "❌ Deployment failed and was automatically rolled back"
+          exit 1
+
+      # ============================================
+      # Tag Successful Deployment
+      # ============================================
+      - name: Tag successful deployment
+        if: success() && github.event.inputs.deployment_tag == ''
+        run: |
+          # Configure Git for tagging
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+
+          # Create deployment tag with timestamp
+          DEPLOY_TAG="deploy-$(date -u +%Y%m%d-%H%M%S)"
+
+          echo "📌 Creating deployment tag: $DEPLOY_TAG"
+
+          # Create and push tag
+          git tag -a "$DEPLOY_TAG" -m "Deployment $(date -u '+%Y-%m-%d %H:%M:%S UTC')
+
+          Commit: ${{ github.sha }}
+          Branch: ${{ github.ref_name }}
+          Triggered by: ${{ github.actor }}
+          Backend changed: ${{ steps.changes.outputs.backend_changed }}
+          Frontend changed: ${{ steps.changes.outputs.frontend_changed }}
+          "
+
+          git push origin "$DEPLOY_TAG"
+
+          echo "✅ Tag created and pushed: $DEPLOY_TAG"
+
+          # Cleanup old tags (keep only last 50 deployment tags)
+          echo ""
+          echo "🧹 Cleaning up old deployment tags..."
+
+          # Get all deployment tags sorted by creation date (oldest first)
+          OLD_TAGS=$(git tag -l "deploy-*" --sort=creatordate | head -n -50)
+
+          if [ -n "$OLD_TAGS" ]; then
+            echo "Deleting old tags:"
+            echo "$OLD_TAGS" | while read -r tag; do
+              echo "  - $tag"
+              git push --delete origin "$tag" || true
+              git tag -d "$tag" || true
+            done
+            echo "✅ Old tags cleaned up (kept last 50)"
+          else
+            echo "✅ No old tags to clean up (less than 50 tags exist)"
+          fi
+
+          # Update deployment tag on EC2 for rollback reference
+          ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} << ENDSSH
+            cd ~/apps/testriser
+
+            # Store current deployment tag
+            echo "$DEPLOY_TAG" > .deploy_tag
+
+            # Pull tags from remote
+            git fetch --tags
+
+            echo "✅ EC2 updated with deployment tag: $DEPLOY_TAG"
+          ENDSSH
+
+      # ============================================
+      # Cleanup
+      # ============================================
+      - name: Cleanup SSH key
+        if: always()
+        run: |
+          rm -f ~/.ssh/deploy_key.pem
+
+      # ============================================
+      # Deployment Notification
+      # ============================================
+      - name: Deployment success notification
+        if: success()
+        run: |
+          echo "✅ Deployment successful!"
+          echo ""
+          echo "📌 Deployment Tag: deploy-$(date -u +%Y%m%d-%H%M%S)"
+          echo "   Commit: ${{ github.sha }}"
+          echo ""
+          echo "📦 Deployed Components:"
+          if [ "${{ steps.changes.outputs.backend_changed }}" == "true" ]; then
+            echo "   ✓ Backend (rebuilt and deployed)"
+          else
+            echo "   ○ Backend (skipped - no changes)"
+          fi
+
+          if [ "${{ steps.changes.outputs.frontend_changed }}" == "true" ]; then
+            echo "   ✓ Frontend (rebuilt and deployed)"
+          else
+            echo "   ○ Frontend (skipped - no changes)"
+          fi
+
+          if [ "${{ steps.changes.outputs.nginx_changed }}" == "true" ]; then
+            echo "   ✓ Nginx (config updated)"
+          else
+            echo "   ○ Nginx (skipped - no changes)"
+          fi
+
+          echo ""
+          echo "🌐 Application URLs (via ALB):"
+          echo "   Frontend: ${{ secrets.AWS_ALB_URL }}"
+          echo "   Backend API: ${{ secrets.AWS_ALB_URL }}/api"
+          echo "   API Docs: ${{ secrets.AWS_ALB_URL }}/api-docs"
+          echo "   Health Check: ${{ secrets.AWS_ALB_URL }}/health"
+          echo ""
+          echo "📊 EC2 Instance:"
+          echo "   SSH: ssh -i key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}"
+          echo "   Direct Frontend: http://${{ secrets.AWS_EC2_IP }}:3000"
+          echo "   Direct Backend: http://${{ secrets.AWS_EC2_IP }}:5000"
+          echo ""
+          echo "💡 Next steps:"
+          echo "   - Configure SSL/TLS certificates for HTTPS"
+          echo "   - Update DNS to point to your EC2 IP"
+          echo "   - Enable firewall rules (allow 80, 443)"
+
+      - name: Deployment failure notification
+        if: failure()
+        run: |
+          echo "❌ Deployment failed!"
+          echo "Check logs for details"

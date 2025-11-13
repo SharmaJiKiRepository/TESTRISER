@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir \"D:\\current_project\\curlys-app-new\\public\\icons\" /b 2)",
+      "Bash(nul)",
+      "Bash(dir:*)",
+      "Bash(git check-ignore:*)",
+      "Bash(findstr:*)",
+      "Bash(npm run build:*)",
+      "Bash(npm install)",
+      "Bash(npm uninstall:*)",
+      "Bash(npm install:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
