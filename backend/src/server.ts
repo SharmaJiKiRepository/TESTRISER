@@ -15,8 +15,8 @@ import practiceRoutes from './routes/practiceRoutes';
 import contactRoutes from './routes/contactRoutes';
 import { BRANDING } from './config/branding';
 
-// Version: 1.0.2 - Fixed Node.js/PM2 auto-installation
-// Deployment: 2025-01-13 - Critical deployment fix
+// Version: 1.0.3 - Fixed unique constraint issue on registration_number
+// Deployment: 2025-01-13 - Migration fix
 
 const app = express();
 const PORT = process.env.PORT || 5000;

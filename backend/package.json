@@ -23,6 +23,7 @@
     "db:restore:latest": "tsx src/scripts/restore-database.ts -- --latest",
     "seed": "tsx src/scripts/seed-direct.ts",
     "seed:prod": "NODE_ENV=production tsx src/scripts/seed-direct.ts",
+    "fix:registration": "tsx src/scripts/fix-registration-constraint.ts",
     "kill:port": "npx kill-port 5000",
     "prepare": "husky || true",
     "format": "prettier --write \"src/**/*.{ts,js,json}\"",

@@ -4,7 +4,7 @@ import './globals.css';
 import { Providers } from '@/components/providers';
 import { BRANDING } from '@/lib/constants/branding';
 
-// Version: 1.0.2 - Fixed deployment scripts and auto-install
+// Version: 1.0.3 - Fixed migration stuck on unique constraint prompt
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {

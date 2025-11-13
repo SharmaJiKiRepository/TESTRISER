@@ -63,15 +63,16 @@ async function seed() {
     const hashedAdminPassword = await bcrypt.hash('admin123', BCRYPT_SALT_ROUNDS);
     const hashedStudentPassword = await bcrypt.hash('student123', BCRYPT_SALT_ROUNDS);
 
-    // Create admin user
+    // Create admin user (with dummy registration number for unique constraint)
     const adminResult = await sql`
-      INSERT INTO users (email, password, name, role, email_verified, created_at, updated_at)
+      INSERT INTO users (email, password, name, role, email_verified, registration_number, created_at, updated_at)
       VALUES (
         'admin@testriser.com',
         ${hashedAdminPassword},
         'Admin User',
         'admin',
         true,
+        'ADMIN001',
         NOW(),
         NOW()
       )
