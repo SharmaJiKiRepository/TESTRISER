@@ -15,8 +15,8 @@ import practiceRoutes from './routes/practiceRoutes';
 import contactRoutes from './routes/contactRoutes';
 import { BRANDING } from './config/branding';
 
-// Version: 1.0.3 - Fixed unique constraint issue on registration_number
-// Deployment: 2025-01-13 - Migration fix
+// Version: 1.0.4 - Auto-fix registration constraint before migration
+// Deployment: 2025-01-13 - Fixed stuck migration with auto-response
 
 const app = express();
 const PORT = process.env.PORT || 5000;

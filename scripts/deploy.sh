@@ -209,8 +209,25 @@ run_migrations() {
     [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 
     cd ~/apps/testriser/backend
-    npm run db:push
-    log_info "Database migrations completed"
+
+    # CRITICAL: Fix registration_number constraint BEFORE migration
+    log_info "Pre-migration: Fixing registration_number constraint..."
+    npm run fix:registration 2>&1 | tee /tmp/fix_registration.log || log_warn "Fix script not available or no users to fix"
+
+    # Run migrations with automatic "No" response to truncate prompts
+    log_info "Pushing database schema changes..."
+    # Use printf to send "n\n" (No + Enter) to stdin
+    printf "n\n" | timeout 300 npm run db:push 2>&1 | tee /tmp/migration.log
+
+    # Check if migration succeeded
+    if [ ${PIPESTATUS[1]} -eq 0 ]; then
+        log_info "Database migrations completed successfully"
+    else
+        log_error "Migration may have failed or timed out"
+        log_warn "Check logs at /tmp/migration.log"
+        cat /tmp/migration.log
+        return 1
+    fi
 }
 
 # ==============================================================================
