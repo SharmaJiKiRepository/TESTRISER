@@ -47,7 +47,7 @@ export async function signUp(req: Request, res: Response) {
         email,
         password: hashedPassword,
         name,
-        role: 'buyer', // Default role
+        role: 'student', // Default role
         emailVerified: false,
       })
       .returning();

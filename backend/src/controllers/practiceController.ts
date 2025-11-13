@@ -12,7 +12,6 @@ export async function getPracticeQuestions(req: Request, res: Response) {
   try {
     const { subject, topic, limit = '50' } = req.query;
 
-    let query = db.select().from(questions);
     const conditions = [];
 
     if (subject) {
@@ -22,8 +21,10 @@ export async function getPracticeQuestions(req: Request, res: Response) {
       conditions.push(eq(questions.topic, topic as string));
     }
 
+    let query = db.select().from(questions);
+
     if (conditions.length > 0) {
-      query = query.where(and(...conditions));
+      query = query.where(and(...conditions)) as typeof query;
     }
 
     const practiceQuestions = await query.limit(parseInt(limit as string));
@@ -83,10 +84,7 @@ export async function submitPracticeAnswer(req: Request, res: Response) {
       .select()
       .from(questionPractice)
       .where(
-        and(
-          eq(questionPractice.studentId, studentId),
-          eq(questionPractice.questionId, questionId)
-        )
+        and(eq(questionPractice.studentId, studentId), eq(questionPractice.questionId, questionId))
       )
       .limit(1);
 
@@ -98,7 +96,7 @@ export async function submitPracticeAnswer(req: Request, res: Response) {
         .set({
           selectedAnswer,
           isCorrect,
-          attemptCount: existingPractice[0].attemptCount + 1,
+          attemptCount: (existingPractice[0].attemptCount ?? 0) + 1,
           lastAttemptedAt: new Date(),
         })
         .where(eq(questionPractice.id, existingPractice[0].id))
@@ -198,18 +196,21 @@ export async function getPracticeStats(req: Request, res: Response) {
     const accuracy = totalQuestions > 0 ? (correctAnswers / totalQuestions) * 100 : 0;
 
     // Subject-wise stats
-    const subjectStats = practiceRecords.reduce((acc, record) => {
-      const subject = record.subject;
-      if (!acc[subject]) {
-        acc[subject] = { total: 0, correct: 0, accuracy: 0 };
-      }
-      acc[subject].total++;
-      if (record.isCorrect) {
-        acc[subject].correct++;
-      }
-      acc[subject].accuracy = (acc[subject].correct / acc[subject].total) * 100;
-      return acc;
-    }, {} as Record<string, { total: number; correct: number; accuracy: number }>);
+    const subjectStats = practiceRecords.reduce(
+      (acc, record) => {
+        const subject = record.subject;
+        if (!acc[subject]) {
+          acc[subject] = { total: 0, correct: 0, accuracy: 0 };
+        }
+        acc[subject].total++;
+        if (record.isCorrect) {
+          acc[subject].correct++;
+        }
+        acc[subject].accuracy = (acc[subject].correct / acc[subject].total) * 100;
+        return acc;
+      },
+      {} as Record<string, { total: number; correct: number; accuracy: number }>
+    );
 
     res.json({
       success: true,

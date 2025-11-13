@@ -12,11 +12,14 @@
     "clean:prod": "node scripts/clean-for-production.js",
     "kill:ports": "npx kill-port 3000 5000",
     "predev": "npm run kill:ports",
-    "prepare": "husky || true",
+    "prepare": "husky",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,scss,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,css,scss,md}\"",
     "format:backend": "cd backend && npm run format",
-    "format:frontend": "cd frontend && npm run format"
+    "format:frontend": "cd frontend && npm run format",
+    "type-check": "cd backend && npm run type-check && cd ../frontend && npm run type-check",
+    "lint": "cd backend && npm run lint && cd ../frontend && npm run lint",
+    "precommit-check": "npm run type-check && npm run lint"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",
@@ -28,10 +31,10 @@
     "backend/src/**/*.{ts,tsx}": [
       "prettier --write"
     ],
-    "frontend/src/**/*.{ts,tsx,js,jsx,json,css,scss,md}": [
+    "frontend/src/**/*.{ts,tsx,js,jsx}": [
       "prettier --write"
     ],
-    "*.{json,md}": [
+    "*.{json,md,css,scss}": [
       "prettier --write"
     ]
   }

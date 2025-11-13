@@ -12,7 +12,6 @@ export async function getAllQuestions(req: Request, res: Response) {
   try {
     const { paperId, subject, topic } = req.query;
 
-    let query = db.select().from(questions);
     const conditions = [];
 
     if (paperId) {
@@ -25,8 +24,10 @@ export async function getAllQuestions(req: Request, res: Response) {
       conditions.push(eq(questions.topic, topic as string));
     }
 
+    let query = db.select().from(questions);
+
     if (conditions.length > 0) {
-      query = query.where(and(...conditions));
+      query = query.where(and(...conditions)) as typeof query;
     }
 
     const allQuestions = await query;
@@ -52,11 +53,7 @@ export async function getQuestionById(req: Request, res: Response) {
   try {
     const { id } = req.params;
 
-    const [question] = await db
-      .select()
-      .from(questions)
-      .where(eq(questions.id, id))
-      .limit(1);
+    const [question] = await db.select().from(questions).where(eq(questions.id, id)).limit(1);
 
     if (!question) {
       return res.status(HTTP_STATUS.NOT_FOUND).json({
@@ -234,10 +231,7 @@ export async function deleteQuestion(req: Request, res: Response) {
   try {
     const { id } = req.params;
 
-    const [deletedQuestion] = await db
-      .delete(questions)
-      .where(eq(questions.id, id))
-      .returning();
+    const [deletedQuestion] = await db.delete(questions).where(eq(questions.id, id)).returning();
 
     if (!deletedQuestion) {
       return res.status(HTTP_STATUS.NOT_FOUND).json({

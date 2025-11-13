@@ -1,0 +1,28 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+echo "🔍 Running pre-commit checks..."
+
+# Run lint-staged for formatting
+echo "📝 Checking code formatting..."
+npx lint-staged
+
+# TypeScript type check for backend
+echo "🔎 Type checking backend..."
+cd backend && npm run type-check
+if [ $? -ne 0 ]; then
+  echo "❌ Backend TypeScript errors found! Please fix them before committing."
+  exit 1
+fi
+cd ..
+
+# TypeScript type check for frontend
+echo "🔎 Type checking frontend..."
+cd frontend && npm run type-check
+if [ $? -ne 0 ]; then
+  echo "❌ Frontend TypeScript errors found! Please fix them before committing."
+  exit 1
+fi
+cd ..
+
+echo "✅ All pre-commit checks passed!"
