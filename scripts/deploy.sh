@@ -70,9 +70,10 @@ install_backend_deps() {
 
     cd ~/apps/testriser/backend
 
+    # Install ALL dependencies (including devDependencies for building)
     export NODE_OPTIONS="--max-old-space-size=2048"
-    npm ci --omit=dev --prefer-offline --no-audit || \
-    npm install --omit=dev --prefer-offline --no-audit
+    npm ci --prefer-offline --no-audit || \
+    npm install --prefer-offline --no-audit
 
     log_info "Backend dependencies installed"
 }
@@ -89,11 +90,86 @@ install_frontend_deps() {
 
     cd ~/apps/testriser/frontend
 
+    # Install ALL dependencies (including devDependencies for building)
     export NODE_OPTIONS="--max-old-space-size=2048"
-    npm ci --omit=dev --prefer-offline --no-audit || \
-    npm install --omit=dev --prefer-offline --no-audit
+    npm ci --prefer-offline --no-audit || \
+    npm install --prefer-offline --no-audit
 
     log_info "Frontend dependencies installed"
+}
+
+# ==============================================================================
+# Build Backend Application
+# ==============================================================================
+build_backend() {
+    cd ~/apps/testriser/backend
+
+    # Check if already built (e.g., from CI/CD)
+    if [ -f "dist/server.js" ]; then
+        log_info "Backend already built (dist/server.js exists) - skipping build"
+        return 0
+    fi
+
+    log_info "Building backend application..."
+
+    # Load NVM
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    # Build TypeScript to JavaScript
+    export NODE_OPTIONS="--max-old-space-size=2048"
+    if npm run build 2>&1 | tee /tmp/backend_build.log; then
+        log_info "Backend build completed successfully"
+
+        # Verify dist/server.js exists
+        if [ -f "dist/server.js" ]; then
+            log_info "✓ Backend output verified: dist/server.js exists"
+        else
+            log_error "Backend build failed - dist/server.js not found"
+            return 1
+        fi
+    else
+        log_error "Backend build failed - check /tmp/backend_build.log"
+        cat /tmp/backend_build.log
+        return 1
+    fi
+}
+
+# ==============================================================================
+# Build Frontend Application
+# ==============================================================================
+build_frontend() {
+    cd ~/apps/testriser/frontend
+
+    # Check if already built (e.g., from CI/CD)
+    if [ -d ".next" ] && [ -f ".next/BUILD_ID" ]; then
+        log_info "Frontend already built (.next directory exists) - skipping build"
+        return 0
+    fi
+
+    log_info "Building frontend application..."
+
+    # Load NVM
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    # Build Next.js application
+    export NODE_OPTIONS="--max-old-space-size=2048"
+    if npm run build 2>&1 | tee /tmp/frontend_build.log; then
+        log_info "Frontend build completed successfully"
+
+        # Verify .next directory exists
+        if [ -d ".next" ]; then
+            log_info "✓ Frontend output verified: .next directory exists"
+        else
+            log_error "Frontend build failed - .next directory not found"
+            return 1
+        fi
+    else
+        log_error "Frontend build failed - check /tmp/frontend_build.log"
+        cat /tmp/frontend_build.log
+        return 1
+    fi
 }
 
 # ==============================================================================
@@ -583,6 +659,10 @@ main() {
     # Install application dependencies
     install_backend_deps
     install_frontend_deps
+
+    # Build applications (CRITICAL - must happen before starting!)
+    build_backend
+    build_frontend
 
     # Database operations
     check_postgresql

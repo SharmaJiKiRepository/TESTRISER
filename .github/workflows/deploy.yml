@@ -304,6 +304,7 @@ jobs:
                 backup_database
 
                 install_backend_deps
+                build_backend  # Will skip if dist/ already exists from CI
                 run_migrations
                 seed_database
               else
@@ -313,6 +314,7 @@ jobs:
               if [ "$FRONTEND_CHANGED" == "true" ]; then
                 echo "Deploying frontend..."
                 install_frontend_deps
+                build_frontend  # Will skip if .next/ already exists from CI
               else
                 echo "Skipping frontend deployment (no changes)"
               fi
