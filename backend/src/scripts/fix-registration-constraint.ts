@@ -23,6 +23,23 @@ async function fixRegistrationConstraint() {
   try {
     console.log('✓ Connected to database successfully');
 
+    // Check if users table exists (for new databases)
+    const tableCheck = await sql`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables
+        WHERE table_schema = 'public'
+        AND table_name = 'users'
+      ) as exists
+    `;
+
+    if (!tableCheck[0].exists) {
+      console.log('\nℹ️  Users table does not exist yet - skipping fix');
+      console.log('   This is normal for a new database');
+      console.log('   Migrations will create the table with proper constraints');
+      await sql.end();
+      process.exit(0);
+    }
+
     // Check existing users
     const users = await sql`SELECT id, email, role, registration_number FROM users`;
     console.log(`\n📊 Found ${users.length} users in database:`);
