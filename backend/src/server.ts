@@ -15,8 +15,8 @@ import practiceRoutes from './routes/practiceRoutes';
 import contactRoutes from './routes/contactRoutes';
 import { BRANDING } from './config/branding';
 
-// Version: 1.0.5 - Always configure nginx on deployment
-// Deployment: 2025-01-13 - Nginx auto-setup fix
+// Version: 1.0.6 - Database health check and smart migrations
+// Deployment: 2025-01-14 - RDS database setup with auto-verification
 
 const app = express();
 const PORT = process.env.PORT || 5000;
