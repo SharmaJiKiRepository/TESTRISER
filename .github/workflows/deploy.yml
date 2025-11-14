@@ -389,41 +389,45 @@ jobs:
                 echo "○ Skipping frontend deployment (no changes, .next/ exists)"
               fi
 
-              # Restart services if anything changed OR if builds happened OR if services not healthy
-              BACKEND_BUILT=false
-              FRONTEND_BUILT=false
+              # ALWAYS restart services after deployment
+              # Reason: Build artifacts may have changed even if PM2 shows "online"
+              echo "Restarting services after deployment..."
+              cd ~/apps/testriser
 
-              # Check if we just built apps
+              # Verify build artifacts exist before starting
+              echo "Verifying build artifacts..."
               cd ~/apps/testriser/backend
-              if [ "$BACKEND_CHANGED" == "true" ] || [ -f "dist/server.js" ]; then
-                BACKEND_BUILT=true
+              if [ ! -f "dist/server.js" ]; then
+                echo "❌ ERROR: Backend dist/server.js not found!"
+                echo "Build status: FAILED"
+                exit 1
+              fi
+              echo "✓ Backend build verified: dist/server.js exists"
+
+              cd ~/apps/testriser/frontend
+              if [ ! -d ".next" ]; then
+                echo "❌ ERROR: Frontend .next/ directory not found!"
+                echo "Build status: FAILED"
+                exit 1
+              fi
+              echo "✓ Frontend build verified: .next/ exists"
+
+              # Verify dependencies exist
+              cd ~/apps/testriser/backend
+              if [ ! -d "node_modules" ]; then
+                echo "⚠️  Backend node_modules missing, installing..."
+                install_backend_deps
               fi
 
               cd ~/apps/testriser/frontend
-              if [ "$FRONTEND_CHANGED" == "true" ] || [ -d ".next" ]; then
-                FRONTEND_BUILT=true
+              if [ ! -d "node_modules" ]; then
+                echo "⚠️  Frontend node_modules missing, installing..."
+                install_frontend_deps
               fi
 
-              # Determine if restart needed
-              RESTART_NEEDED=false
-
-              if [ "$BACKEND_CHANGED" == "true" ] || [ "$FRONTEND_CHANGED" == "true" ]; then
-                echo "Restarting services (files changed)..."
-                RESTART_NEEDED=true
-              elif ! pm2 list | grep -q "testriser-"; then
-                echo "Starting services (no PM2 processes found)..."
-                RESTART_NEEDED=true
-              elif ! pm2 jlist 2>/dev/null | grep -q '"status":"online"'; then
-                echo "Restarting services (apps not online)..."
-                RESTART_NEEDED=true
-              else
-                echo "○ Services are running and healthy, no restart needed"
-              fi
-
-              if [ "$RESTART_NEEDED" == "true" ]; then
-                cd ~/apps/testriser
-                start_services
-              fi
+              # Always restart to ensure clean state
+              cd ~/apps/testriser
+              start_services
 
               # Always check and configure nginx (idempotent - skips if already configured)
               echo "Configuring nginx reverse proxy..."
