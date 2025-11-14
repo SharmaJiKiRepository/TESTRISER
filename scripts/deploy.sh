@@ -104,10 +104,17 @@ install_frontend_deps() {
 build_backend() {
     cd ~/apps/testriser/backend
 
-    # Check if already built (e.g., from CI/CD)
+    # Always verify build artifacts exist
     if [ -f "dist/server.js" ]; then
-        log_info "Backend already built (dist/server.js exists) - skipping build"
-        return 0
+        log_info "Backend already built (dist/server.js exists)"
+
+        # But check if source is newer than build
+        if [ "src/server.ts" -nt "dist/server.js" ]; then
+            log_warn "Source files newer than build - rebuilding..."
+        else
+            log_info "✓ Skipping backend build (up to date)"
+            return 0
+        fi
     fi
 
     log_info "Building backend application..."
@@ -147,10 +154,17 @@ build_backend() {
 build_frontend() {
     cd ~/apps/testriser/frontend
 
-    # Check if already built (e.g., from CI/CD)
+    # Always verify build artifacts exist
     if [ -d ".next" ] && [ -f ".next/BUILD_ID" ]; then
-        log_info "Frontend already built (.next directory exists) - skipping build"
-        return 0
+        log_info "Frontend already built (.next directory exists)"
+
+        # But check if source is newer than build
+        if [ "src" -nt ".next" ] || [ "package.json" -nt ".next" ]; then
+            log_warn "Source files or dependencies changed - rebuilding..."
+        else
+            log_info "✓ Skipping frontend build (up to date)"
+            return 0
+        fi
     fi
 
     log_info "Building frontend application..."
