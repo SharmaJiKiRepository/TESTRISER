@@ -132,77 +132,70 @@ jobs:
           ssh-keyscan -H ${{ secrets.AWS_EC2_IP }} >> ~/.ssh/known_hosts
 
       # ============================================
-      # Create Directories on EC2
+      # Setup Git Repository on EC2
       # ============================================
-      - name: Create directories on EC2
+      - name: Setup Git repository on EC2
         run: |
           ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} << 'ENDSSH'
-            echo "Creating required directories..."
-            mkdir -p $HOME/apps/testriser/backend
-            mkdir -p $HOME/apps/testriser/frontend
-            mkdir -p $HOME/apps/testriser/scripts
-            mkdir -p $HOME/apps/testriser/config
+            set -e
+
+            echo "Setting up git repository..."
+
+            # Create base directory
+            mkdir -p $HOME/apps/testriser
+            cd $HOME/apps/testriser
+
+            # Initialize git if not already a repo
+            if [ ! -d ".git" ]; then
+              echo "Initializing git repository..."
+              git init
+              git remote add origin https://github.com/himanshu077/testriser.git
+            fi
+
+            # Fetch latest changes
+            git fetch origin main
+
+            # Reset to match remote (clean slate)
+            git reset --hard origin/main
+
+            echo "✓ Git repository initialized and synced"
+
+            # Create additional directories
             mkdir -p $HOME/logs
-            echo "Directories created successfully"
+            mkdir -p $HOME/apps/testriser/logs
+
           ENDSSH
 
       # ============================================
-      # Copy Deployment Files to EC2
+      # Copy Pre-Built Artifacts to EC2
       # ============================================
-      - name: Copy files to AWS EC2
+      - name: Copy pre-built artifacts to EC2
         run: |
-          # Copy all scripts to app directory
-          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
-            ./scripts/ \
-            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/scripts/
+          # Copy backend dist if changed (pre-built in CI)
+          if [ "${{ steps.changes.outputs.backend_changed }}" == "true" ]; then
+            echo "Copying pre-built backend dist/..."
+            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+              ./backend/dist/ \
+              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/backend/dist/
+            echo "✓ Backend artifacts copied"
+          else
+            echo "○ Skipping backend artifacts (no changes)"
+          fi
+
+          # Copy frontend .next if changed (pre-built in CI)
+          if [ "${{ steps.changes.outputs.frontend_changed }}" == "true" ]; then
+            echo "Copying pre-built frontend .next/..."
+            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+              ./frontend/.next/ \
+              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/frontend/.next/
+            echo "✓ Frontend artifacts copied"
+          else
+            echo "○ Skipping frontend artifacts (no changes)"
+          fi
 
           # Make scripts executable
           ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} \
             'chmod +x ~/apps/testriser/scripts/*.sh'
-
-          # Copy ecosystem config
-          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
-            ./ecosystem.config.js \
-            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/
-
-          # Copy nginx configuration
-          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
-            ./config/ \
-            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/config/
-
-          # Copy backend files (if changed)
-          if [ "${{ steps.changes.outputs.backend_changed }}" == "true" ]; then
-            echo "Copying backend files..."
-            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
-              --exclude 'node_modules' \
-              --exclude '.env' \
-              --exclude 'dist' \
-              ./backend/ \
-              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/backend/
-
-            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
-              ./backend/dist/ \
-              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/backend/dist/
-          else
-            echo "Skipping backend files (no changes)"
-          fi
-
-          # Copy frontend files (if changed)
-          if [ "${{ steps.changes.outputs.frontend_changed }}" == "true" ]; then
-            echo "Copying frontend files..."
-            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
-              --exclude 'node_modules' \
-              --exclude '.env.local' \
-              --exclude '.next' \
-              ./frontend/ \
-              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/frontend/
-
-            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
-              ./frontend/.next/ \
-              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/frontend/.next/
-          else
-            echo "Skipping frontend files (no changes)"
-          fi
 
       # ============================================
       # Setup Environment Variables
@@ -307,34 +300,59 @@ jobs:
                 exit 1
               fi
 
+              # Always install dependencies (they're excluded from git)
+              echo "Installing application dependencies..."
+              cd ~/apps/testriser/backend
+              if [ ! -d "node_modules" ] || [ "$BACKEND_CHANGED" == "true" ]; then
+                install_backend_deps
+              else
+                echo "○ Backend dependencies already installed"
+              fi
+
+              cd ~/apps/testriser/frontend
+              if [ ! -d "node_modules" ] || [ "$FRONTEND_CHANGED" == "true" ]; then
+                install_frontend_deps
+              else
+                echo "○ Frontend dependencies already installed"
+              fi
+
+              # Backend deployment tasks
               if [ "$BACKEND_CHANGED" == "true" ]; then
                 echo "Deploying backend..."
 
                 # Create backup before deployment
                 backup_database
 
-                install_backend_deps
-                build_backend  # Will skip if dist/ already exists from CI
+                # Build if needed (skips if dist/ exists from CI)
+                build_backend
                 run_migrations
                 seed_database
               else
-                echo "Skipping backend deployment (no changes)"
+                echo "○ Skipping backend deployment (no changes)"
               fi
 
+              # Frontend deployment tasks
               if [ "$FRONTEND_CHANGED" == "true" ]; then
                 echo "Deploying frontend..."
-                install_frontend_deps
-                build_frontend  # Will skip if .next/ already exists from CI
+
+                # Build if needed (skips if .next/ exists from CI)
+                build_frontend
               else
-                echo "Skipping frontend deployment (no changes)"
+                echo "○ Skipping frontend deployment (no changes)"
               fi
 
-              # Restart services if either backend or frontend changed
+              # Restart services if anything changed OR if services not running
               if [ "$BACKEND_CHANGED" == "true" ] || [ "$FRONTEND_CHANGED" == "true" ]; then
-                echo "Restarting services..."
+                echo "Restarting services (files changed)..."
                 start_services
               else
-                echo "No service restart needed"
+                # Check if PM2 processes exist
+                if ! pm2 list | grep -q "testriser-"; then
+                  echo "Starting services (first deployment or apps not running)..."
+                  start_services
+                else
+                  echo "○ No service restart needed (no changes, apps running)"
+                fi
               fi
 
               # Always check and configure nginx (idempotent - skips if already configured)
@@ -377,33 +395,46 @@ jobs:
         continue-on-error: true
         run: |
           echo "Waiting for services to start..."
-          sleep 30
 
-          # Check backend health via ALB
-          echo "Checking backend health via ALB..."
-          if ! curl -f ${{ secrets.AWS_ALB_URL }}/health; then
-            echo "❌ Backend health check failed"
+          # Function to wait for service with retries
+          wait_for_service() {
+            local url=$1
+            local name=$2
+            local max_attempts=20
+            local attempt=1
+
+            echo "Checking $name..."
+            while [ $attempt -le $max_attempts ]; do
+              echo "  Attempt $attempt/$max_attempts..."
+              if curl -f --connect-timeout 5 --max-time 10 "$url" 2>/dev/null; then
+                echo "✅ $name is healthy"
+                return 0
+              fi
+              sleep 10
+              attempt=$((attempt + 1))
+            done
+
+            echo "❌ $name health check failed after $max_attempts attempts"
+            return 1
+          }
+
+          # Check backend health (retry for up to 3 minutes)
+          if ! wait_for_service "${{ secrets.AWS_ALB_URL }}/health" "Backend"; then
             exit 1
           fi
-          echo "✅ Backend is healthy"
 
-          # Check frontend via ALB
-          echo "Checking frontend via ALB..."
-          if ! curl -f ${{ secrets.AWS_ALB_URL }}/; then
-            echo "❌ Frontend health check failed"
+          # Check frontend (retry for up to 3 minutes)
+          if ! wait_for_service "${{ secrets.AWS_ALB_URL }}/" "Frontend"; then
             exit 1
           fi
-          echo "✅ Frontend is healthy"
 
-          # Check API endpoint
-          echo "Checking API endpoint..."
-          if ! curl -f ${{ secrets.AWS_ALB_URL }}/api-docs; then
-            echo "❌ API docs check failed"
+          # Check API docs
+          if ! wait_for_service "${{ secrets.AWS_ALB_URL }}/api-docs" "API Docs"; then
             exit 1
           fi
-          echo "✅ API docs accessible"
 
-          echo "✅ All services are running successfully via Nginx"
+          echo ""
+          echo "✅ All services are running successfully via ALB"
 
       # ============================================
       # Rollback on Failure
