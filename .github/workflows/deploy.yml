@@ -132,70 +132,116 @@ jobs:
           ssh-keyscan -H ${{ secrets.AWS_EC2_IP }} >> ~/.ssh/known_hosts
 
       # ============================================
-      # Setup Git Repository on EC2
+      # Create Directories on EC2
       # ============================================
-      - name: Setup Git repository on EC2
+      - name: Create directories on EC2
         run: |
           ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} << 'ENDSSH'
-            set -e
-
-            echo "Setting up git repository..."
-
-            # Create base directory
-            mkdir -p $HOME/apps/testriser
-            cd $HOME/apps/testriser
-
-            # Initialize git if not already a repo
-            if [ ! -d ".git" ]; then
-              echo "Initializing git repository..."
-              git init
-              git remote add origin https://github.com/himanshu077/testriser.git
-            fi
-
-            # Fetch latest changes
-            git fetch origin main
-
-            # Reset to match remote (clean slate)
-            git reset --hard origin/main
-
-            echo "✓ Git repository initialized and synced"
-
-            # Create additional directories
-            mkdir -p $HOME/logs
+            echo "Creating application directories..."
+            mkdir -p $HOME/apps/testriser/backend
+            mkdir -p $HOME/apps/testriser/frontend
+            mkdir -p $HOME/apps/testriser/scripts
+            mkdir -p $HOME/apps/testriser/config
             mkdir -p $HOME/apps/testriser/logs
-
+            mkdir -p $HOME/logs
+            echo "✓ Directories created"
           ENDSSH
 
       # ============================================
-      # Copy Pre-Built Artifacts to EC2
+      # Copy All Files to EC2
       # ============================================
-      - name: Copy pre-built artifacts to EC2
+      - name: Copy files to EC2
         run: |
-          # Copy backend dist if changed (pre-built in CI)
+          echo "Copying application files to EC2..."
+
+          # Copy scripts
+          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+            ./scripts/ \
+            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/scripts/
+
+          # Copy ecosystem config
+          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+            ./ecosystem.config.js \
+            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/
+
+          # Copy nginx config
+          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+            ./config/ \
+            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/config/
+
+          # Copy package files (needed for npm install)
+          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+            --exclude 'node_modules' \
+            --exclude '.env' \
+            ./backend/package*.json \
+            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/backend/
+
+          rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+            --exclude 'node_modules' \
+            --exclude '.env.local' \
+            ./frontend/package*.json \
+            ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/frontend/
+
+          # Copy source files and pre-built artifacts
           if [ "${{ steps.changes.outputs.backend_changed }}" == "true" ]; then
-            echo "Copying pre-built backend dist/..."
+            echo "Copying backend source and artifacts..."
+            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+              --exclude 'node_modules' \
+              --exclude '.env' \
+              --exclude 'dist' \
+              ./backend/ \
+              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/backend/
+
             rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
               ./backend/dist/ \
               ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/backend/dist/
-            echo "✓ Backend artifacts copied"
-          else
-            echo "○ Skipping backend artifacts (no changes)"
           fi
 
-          # Copy frontend .next if changed (pre-built in CI)
           if [ "${{ steps.changes.outputs.frontend_changed }}" == "true" ]; then
-            echo "Copying pre-built frontend .next/..."
+            echo "Copying frontend source and artifacts..."
+            rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
+              --exclude 'node_modules' \
+              --exclude '.env.local' \
+              --exclude '.next' \
+              ./frontend/ \
+              ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/frontend/
+
             rsync -avz -e "ssh -i ~/.ssh/deploy_key.pem" \
               ./frontend/.next/ \
               ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }}:~/apps/testriser/frontend/.next/
-            echo "✓ Frontend artifacts copied"
-          else
-            echo "○ Skipping frontend artifacts (no changes)"
           fi
 
           # Make scripts executable
           ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} \
             'chmod +x ~/apps/testriser/scripts/*.sh'
+
+          echo "✓ All files copied to EC2"
+
+      # ============================================
+      # Initialize Git for Rollback
+      # ============================================
+      - name: Initialize git repository for rollback
+        run: |
+          ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} << 'ENDSSH'
+            cd ~/apps/testriser
+
+            # Initialize git if not already done
+            if [ ! -d ".git" ]; then
+              echo "Initializing git repository for rollback tracking..."
+              git init
+              git checkout -b main
+              git config user.name "GitHub Actions"
+              git config user.email "actions@github.com"
+            fi
+
+            # Stage all files
+            git add -A
+
+            # Create commit with deployment info
+            git commit -m "Deployment: ${{ github.sha }}" -m "Deployed at: $(date)" || echo "No changes to commit"
+
+            echo "✓ Git repository initialized for rollback"
+          ENDSSH
 
       # ============================================
       # Setup Environment Variables
