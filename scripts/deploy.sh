@@ -222,11 +222,45 @@ run_migrations() {
     # Check if migration succeeded
     if [ ${PIPESTATUS[1]} -eq 0 ]; then
         log_info "Database migrations completed successfully"
+
+        # Verify migration by checking database health
+        log_info "Verifying database schema..."
+        verify_database_health || log_warn "Database verification indicates issues - check /tmp/db_health.log"
     else
         log_error "Migration may have failed or timed out"
         log_warn "Check logs at /tmp/migration.log"
         cat /tmp/migration.log
         return 1
+    fi
+}
+
+# ==============================================================================
+# Verify Database Health
+# ==============================================================================
+verify_database_health() {
+    log_info "Running database health check..."
+
+    # Load NVM
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+
+    cd ~/apps/testriser/backend
+
+    # Run health check and capture output
+    if npm run db:health 2>&1 | tee /tmp/db_health.log; then
+        log_info "Database health check completed"
+
+        # Check if database needs seeding (tables exist but no data)
+        if grep -q "Tables exist but NO DATA" /tmp/db_health.log; then
+            log_warn "Database has tables but no data"
+            return 1  # Indicate seeding is needed
+        elif grep -q "Ready and operational" /tmp/db_health.log; then
+            log_info "Database is ready and operational"
+            return 0  # Database is fully ready
+        fi
+    else
+        log_warn "Database health check encountered issues"
+        return 2  # Indicate problems detected
     fi
 }
 
@@ -242,7 +276,17 @@ seed_database() {
 
     cd ~/apps/testriser/backend
 
-    # Run seed script (it will check if DB is already seeded)
+    # Run health check first to determine if seeding is needed
+    verify_database_health
+    health_status=$?
+
+    if [ $health_status -eq 0 ]; then
+        log_info "Database already seeded - skipping"
+        return 0
+    fi
+
+    # Run seed script
+    log_info "Seeding database with demo data..."
     if npm run seed:prod 2>&1 | tee /tmp/seed_output.log; then
         # Check if seeding was skipped or completed
         if grep -q "already seeded" /tmp/seed_output.log; then
@@ -259,6 +303,10 @@ seed_database() {
         else
             log_info "Database seed check completed"
         fi
+
+        # Verify seeding succeeded
+        log_info "Verifying database after seeding..."
+        verify_database_health
     else
         log_warn "Database seeding check failed"
         log_warn "Check logs at /tmp/seed_output.log for details"
