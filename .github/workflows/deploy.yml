@@ -322,7 +322,20 @@ jobs:
             fi
 
             # Source deployment script functions
-            source ~/apps/testriser/scripts/deploy.sh
+            if [ -f ~/apps/testriser/scripts/deploy.sh ]; then
+              echo "Loading deployment functions..."
+              source ~/apps/testriser/scripts/deploy.sh
+
+              # Verify critical functions are loaded
+              if ! type run_migrations &>/dev/null; then
+                echo "❌ ERROR: Failed to load deployment functions"
+                exit 1
+              fi
+              echo "✓ Deployment functions loaded successfully"
+            else
+              echo "❌ ERROR: deploy.sh not found at ~/apps/testriser/scripts/deploy.sh"
+              exit 1
+            fi
 
             {
               echo "Deployment Configuration:"
