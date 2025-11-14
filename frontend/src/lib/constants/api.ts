@@ -15,7 +15,8 @@
  */
 
 export const API_CONFIG = {
-  BASE_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000',
+  // Remove trailing slash to prevent double slashes in URLs
+  BASE_URL: (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, ''),
   TIMEOUT: 30000,
 } as const;
 

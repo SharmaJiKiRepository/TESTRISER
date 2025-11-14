@@ -3,7 +3,8 @@
  * Automatically includes authentication token in requests
  */
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+// Remove trailing slash to prevent double slashes in URLs
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').replace(/\/$/, '');
 
 interface RequestOptions extends RequestInit {
   token?: string;
