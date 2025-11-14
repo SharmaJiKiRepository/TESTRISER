@@ -9,9 +9,9 @@ const isCloudDatabase =
   connectionString.includes('amazonaws.com') ||
   connectionString.includes('rds.amazonaws.com');
 
-// Append SSL mode to connection string for cloud databases
-const urlWithSSL = isCloudDatabase && !connectionString.includes('sslmode=')
-  ? `${connectionString}?sslmode=no-verify`
+// Add SSL parameters to connection string for cloud databases
+const urlWithSSL = isCloudDatabase && !connectionString.includes('ssl=')
+  ? `${connectionString}?ssl=true&sslmode=require`
   : connectionString;
 
 export default {
