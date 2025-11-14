@@ -118,21 +118,27 @@ build_backend() {
 
     # Build TypeScript to JavaScript
     export NODE_OPTIONS="--max-old-space-size=2048"
-    if npm run build 2>&1 | tee /tmp/backend_build.log; then
-        log_info "Backend build completed successfully"
+    npm run build 2>&1 | tee /tmp/backend_build.log
 
-        # Verify dist/server.js exists
-        if [ -f "dist/server.js" ]; then
-            log_info "✓ Backend output verified: dist/server.js exists"
-        else
-            log_error "Backend build failed - dist/server.js not found"
-            return 1
-        fi
-    else
-        log_error "Backend build failed - check /tmp/backend_build.log"
+    # Check build exit code using PIPESTATUS
+    BUILD_EXIT_CODE=${PIPESTATUS[0]}
+    if [ $BUILD_EXIT_CODE -ne 0 ]; then
+        log_error "Backend build failed with exit code: $BUILD_EXIT_CODE"
+        log_error "Check build log: /tmp/backend_build.log"
         cat /tmp/backend_build.log
         return 1
     fi
+
+    # Verify dist/server.js exists
+    if [ ! -f "dist/server.js" ]; then
+        log_error "Backend build succeeded but dist/server.js not found!"
+        log_error "Build output:"
+        ls -la dist/ 2>/dev/null || echo "dist/ directory doesn't exist"
+        return 1
+    fi
+
+    log_info "✓ Backend build completed: dist/server.js verified"
+    return 0
 }
 
 # ==============================================================================
@@ -155,21 +161,27 @@ build_frontend() {
 
     # Build Next.js application
     export NODE_OPTIONS="--max-old-space-size=2048"
-    if npm run build 2>&1 | tee /tmp/frontend_build.log; then
-        log_info "Frontend build completed successfully"
+    npm run build 2>&1 | tee /tmp/frontend_build.log
 
-        # Verify .next directory exists
-        if [ -d ".next" ]; then
-            log_info "✓ Frontend output verified: .next directory exists"
-        else
-            log_error "Frontend build failed - .next directory not found"
-            return 1
-        fi
-    else
-        log_error "Frontend build failed - check /tmp/frontend_build.log"
+    # Check build exit code using PIPESTATUS
+    BUILD_EXIT_CODE=${PIPESTATUS[0]}
+    if [ $BUILD_EXIT_CODE -ne 0 ]; then
+        log_error "Frontend build failed with exit code: $BUILD_EXIT_CODE"
+        log_error "Check build log: /tmp/frontend_build.log"
         cat /tmp/frontend_build.log
         return 1
     fi
+
+    # Verify .next directory exists
+    if [ ! -d ".next" ]; then
+        log_error "Frontend build succeeded but .next directory not found!"
+        log_error "Build output:"
+        ls -la . 2>/dev/null || echo "Unable to list directory"
+        return 1
+    fi
+
+    log_info "✓ Frontend build completed: .next directory verified"
+    return 0
 }
 
 # ==============================================================================
@@ -562,30 +574,61 @@ start_services() {
 
     cd ~/apps/testriser
 
-    # Stop existing processes
-    pm2 delete all || true
-
-    # Start all services using ecosystem config
-    pm2 start ecosystem.config.js
-
-    # Save PM2 process list
-    pm2 save
-
-    # Setup PM2 to start on system reboot
-    # Get the PM2 startup command
-    STARTUP_CMD=$(pm2 startup systemd -u $USER --hp $HOME | grep 'sudo env')
-    if [ ! -z "$STARTUP_CMD" ]; then
-        log_info "Setting up PM2 startup script..."
-        eval $STARTUP_CMD 2>/dev/null || log_warn "PM2 startup already configured"
+    # Check if PM2 is installed
+    if ! command -v pm2 &> /dev/null; then
+        log_error "PM2 is not installed! Cannot start services."
+        return 1
     fi
 
-    # Show status
-    pm2 status
+    # Stop existing processes (OK if this fails - means nothing running)
+    pm2 delete all || true
 
-    log_info "Services started successfully"
+    # Start all services using ecosystem config (MUST succeed)
+    log_info "Starting applications with PM2..."
+    if ! pm2 start ecosystem.config.js; then
+        log_error "Failed to start services with PM2"
+        return 1
+    fi
 
-    # Check CloudWatch status
-    check_cloudwatch
+    # Save PM2 process list (MUST succeed)
+    if ! pm2 save; then
+        log_error "Failed to save PM2 process list"
+        return 1
+    fi
+
+    # Setup PM2 to start on system reboot
+    log_info "Configuring PM2 startup service..."
+    STARTUP_CMD=$(pm2 startup systemd -u $USER --hp $HOME 2>&1 | grep 'sudo env' || echo "")
+    if [ ! -z "$STARTUP_CMD" ]; then
+        log_info "Setting up PM2 startup script..."
+        # Try to run startup command, but don't fail if already configured
+        if eval $STARTUP_CMD 2>&1; then
+            log_info "PM2 startup configured successfully"
+        else
+            log_warn "PM2 startup command failed - may already be configured"
+        fi
+    else
+        log_info "PM2 startup already configured"
+    fi
+
+    # Show status (MUST succeed - verifies apps are running)
+    log_info "Verifying services are running..."
+    if ! pm2 status; then
+        log_error "PM2 status check failed"
+        return 1
+    fi
+
+    # Verify both apps are online
+    if ! pm2 jlist | grep -q '"status":"online"'; then
+        log_error "Apps failed to start - no online processes found"
+        pm2 logs --lines 50
+        return 1
+    fi
+
+    log_info "✓ All services started successfully"
+
+    # Check CloudWatch status (non-critical)
+    check_cloudwatch || log_warn "CloudWatch check had issues (non-critical)"
 }
 
 # ==============================================================================

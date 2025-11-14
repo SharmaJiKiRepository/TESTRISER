@@ -236,7 +236,11 @@ jobs:
           FRONTEND_CHANGED="${{ steps.changes.outputs.frontend_changed }}"
           NGINX_CHANGED="${{ steps.changes.outputs.nginx_changed }}"
 
-          ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} << ENDSSH
+          ssh -i ~/.ssh/deploy_key.pem ${{ secrets.AWS_EC2_USERNAME }}@${{ secrets.AWS_EC2_IP }} << 'ENDSSH'
+            # CRITICAL: Exit on any error and propagate pipe failures
+            set -e
+            set -o pipefail
+
             # Create logs directory if it doesn't exist
             mkdir -p ~/logs
 
@@ -244,7 +248,7 @@ jobs:
             chmod 755 ~/logs
 
             # Create deployment log file with timestamp
-            DEPLOY_LOG=~/logs/deployment-\$(date +%Y%m%d-%H%M%S).log
+            DEPLOY_LOG=~/logs/deployment-$(date +%Y%m%d-%H%M%S).log
 
             # Log deployment start
             {
@@ -270,7 +274,13 @@ jobs:
               fi
 
               echo ""
-            } | tee -a \$DEPLOY_LOG
+            } | tee -a $DEPLOY_LOG
+
+            # Check if tee succeeded
+            if [ ${PIPESTATUS[0]} -ne 0 ]; then
+              echo "❌ Initial setup failed"
+              exit 1
+            fi
 
             # Source deployment script functions
             source ~/apps/testriser/scripts/deploy.sh
@@ -340,7 +350,15 @@ jobs:
               echo "======================================================================"
               echo "[$(date '+%Y-%m-%d %H:%M:%S')] Deployment Completed Successfully"
               echo "======================================================================"
-            } 2>&1 | tee -a \$DEPLOY_LOG
+            } 2>&1 | tee -a $DEPLOY_LOG
+
+            # CRITICAL: Check if deployment steps succeeded
+            DEPLOY_EXIT_CODE=${PIPESTATUS[0]}
+            if [ $DEPLOY_EXIT_CODE -ne 0 ]; then
+              echo "❌ Deployment failed with exit code: $DEPLOY_EXIT_CODE"
+              echo "Check deployment log: $DEPLOY_LOG"
+              exit $DEPLOY_EXIT_CODE
+            fi
 
             # Fix permissions for CloudWatch Agent to access logs
             chmod o+x \$HOME 2>/dev/null || true  # Allow cwagent to traverse home directory
