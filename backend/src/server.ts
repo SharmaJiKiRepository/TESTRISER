@@ -27,12 +27,15 @@ const PORT = process.env.PORT || 5000;
 const allowedOrigins = [
   'http://localhost:3000', // Frontend local development
   'http://localhost:5000', // Backend itself (for Swagger UI)
-  'http://testrider-alb-339723652.us-east-2.elb.amazonaws.com', // AWS ALB
 ];
 
-// Add production origin if configured (for both frontend and Swagger UI)
-if (process.env.CORS_ORIGIN && process.env.CORS_ORIGIN !== 'http://localhost:3000') {
+// Add production origin from environment variable (REQUIRED for production)
+// This should be set to your ALB URL or custom domain
+if (process.env.CORS_ORIGIN) {
   allowedOrigins.push(process.env.CORS_ORIGIN);
+  console.log(`🌐 Production CORS origin added: ${process.env.CORS_ORIGIN}`);
+} else if (process.env.NODE_ENV === 'production') {
+  console.warn('⚠️  WARNING: CORS_ORIGIN not set in production! Set it to your ALB URL.');
 }
 
 app.use(
