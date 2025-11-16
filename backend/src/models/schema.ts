@@ -1,4 +1,14 @@
-import { pgTable, uuid, varchar, timestamp, boolean, text, pgEnum, integer, decimal } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  uuid,
+  varchar,
+  timestamp,
+  boolean,
+  text,
+  pgEnum,
+  integer,
+  decimal,
+} from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
 // ============================================================================
@@ -15,16 +25,30 @@ export const subjectEnum = pgEnum('subject', ['physics', 'chemistry', 'biology']
 export const difficultyEnum = pgEnum('difficulty', ['easy', 'medium', 'hard']);
 
 // Question type enum
-export const questionTypeEnum = pgEnum('question_type', ['single_correct', 'multiple_correct', 'assertion_reason', 'integer_type']);
+export const questionTypeEnum = pgEnum('question_type', [
+  'single_correct',
+  'multiple_correct',
+  'assertion_reason',
+  'integer_type',
+]);
 
 // Exam status enum
 export const examStatusEnum = pgEnum('exam_status', ['draft', 'published', 'archived']);
 
 // Student exam status enum
-export const studentExamStatusEnum = pgEnum('student_exam_status', ['not_started', 'in_progress', 'submitted', 'evaluated']);
+export const studentExamStatusEnum = pgEnum('student_exam_status', [
+  'not_started',
+  'in_progress',
+  'submitted',
+  'evaluated',
+]);
 
 // Mock test type enum
-export const mockTestTypeEnum = pgEnum('mock_test_type', ['full_test', 'subject_wise', 'chapter_wise']);
+export const mockTestTypeEnum = pgEnum('mock_test_type', [
+  'full_test',
+  'subject_wise',
+  'chapter_wise',
+]);
 
 // ============================================================================
 // USERS TABLE
@@ -40,6 +64,8 @@ export const users = pgTable('users', {
   registrationNumber: varchar('registration_number', { length: 50 }).unique(),
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
+  resetPasswordToken: text('reset_password_token'),
+  resetPasswordExpiry: timestamp('reset_password_expiry'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -119,8 +145,12 @@ export const mockTests = pgTable('mock_tests', {
 
 export const mockTestQuestions = pgTable('mock_test_questions', {
   id: uuid('id').primaryKey().defaultRandom(),
-  mockTestId: uuid('mock_test_id').references(() => mockTests.id, { onDelete: 'cascade' }).notNull(),
-  questionId: uuid('question_id').references(() => questions.id, { onDelete: 'cascade' }).notNull(),
+  mockTestId: uuid('mock_test_id')
+    .references(() => mockTests.id, { onDelete: 'cascade' })
+    .notNull(),
+  questionId: uuid('question_id')
+    .references(() => questions.id, { onDelete: 'cascade' })
+    .notNull(),
   questionOrder: integer('question_order').notNull(), // Order in mock test
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
@@ -131,7 +161,9 @@ export const mockTestQuestions = pgTable('mock_test_questions', {
 
 export const studentExams = pgTable('student_exams', {
   id: uuid('id').primaryKey().defaultRandom(),
-  studentId: uuid('student_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+  studentId: uuid('student_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
   paperId: uuid('paper_id').references(() => papers.id, { onDelete: 'cascade' }),
   mockTestId: uuid('mock_test_id').references(() => mockTests.id, { onDelete: 'cascade' }),
   status: studentExamStatusEnum('status').notNull().default('not_started'),
@@ -156,8 +188,12 @@ export const studentExams = pgTable('student_exams', {
 
 export const studentAnswers = pgTable('student_answers', {
   id: uuid('id').primaryKey().defaultRandom(),
-  studentExamId: uuid('student_exam_id').references(() => studentExams.id, { onDelete: 'cascade' }).notNull(),
-  questionId: uuid('question_id').references(() => questions.id, { onDelete: 'cascade' }).notNull(),
+  studentExamId: uuid('student_exam_id')
+    .references(() => studentExams.id, { onDelete: 'cascade' })
+    .notNull(),
+  questionId: uuid('question_id')
+    .references(() => questions.id, { onDelete: 'cascade' })
+    .notNull(),
   selectedAnswer: text('selected_answer'), // NULL if unanswered
   isCorrect: boolean('is_correct'),
   marksObtained: decimal('marks_obtained', { precision: 4, scale: 2 }),
@@ -174,8 +210,12 @@ export const studentAnswers = pgTable('student_answers', {
 
 export const questionPractice = pgTable('question_practice', {
   id: uuid('id').primaryKey().defaultRandom(),
-  studentId: uuid('student_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
-  questionId: uuid('question_id').references(() => questions.id, { onDelete: 'cascade' }).notNull(),
+  studentId: uuid('student_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  questionId: uuid('question_id')
+    .references(() => questions.id, { onDelete: 'cascade' })
+    .notNull(),
   subject: subjectEnum('subject').notNull(),
   topic: varchar('topic', { length: 255 }).notNull(),
   selectedAnswer: text('selected_answer'),

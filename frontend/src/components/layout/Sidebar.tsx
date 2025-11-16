@@ -5,13 +5,13 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard,
+  BookOpen,
+  FileText,
+  Target,
   Users,
-  Phone,
-  Bot,
-  BarChart3,
-  CreditCard,
   Settings,
   LogOut,
+  User,
 } from 'lucide-react';
 import { signOut } from '@/lib/auth-client';
 import { useRouter } from 'next/navigation';
@@ -24,7 +24,7 @@ interface NavItem {
 }
 
 interface SidebarProps {
-  role: 'admin' | 'buyer';
+  role: 'admin' | 'student';
   userName?: string;
 }
 
@@ -37,36 +37,31 @@ export function Sidebar({ role, userName }: SidebarProps) {
   const router = useRouter();
 
   // Navigation items based on role
-  const navItems: NavItem[] = [
+  const adminNavItems: NavItem[] = [
     {
       label: 'Dashboard',
       href: `/${role}/dashboard`,
       icon: <LayoutDashboard className="w-5 h-5" />,
     },
     {
-      label: 'Leads',
-      href: `/${role}/leads`,
+      label: 'Papers',
+      href: `/${role}/papers`,
+      icon: <BookOpen className="w-5 h-5" />,
+    },
+    {
+      label: 'Questions',
+      href: `/${role}/questions`,
+      icon: <FileText className="w-5 h-5" />,
+    },
+    {
+      label: 'Mock Tests',
+      href: `/${role}/mock-tests`,
+      icon: <Target className="w-5 h-5" />,
+    },
+    {
+      label: 'Students',
+      href: `/${role}/students`,
       icon: <Users className="w-5 h-5" />,
-    },
-    {
-      label: 'Calls',
-      href: `/${role}/calls`,
-      icon: <Phone className="w-5 h-5" />,
-    },
-    {
-      label: 'AI Agents',
-      href: `/${role}/ai-agents`,
-      icon: <Bot className="w-5 h-5" />,
-    },
-    {
-      label: 'Analytics',
-      href: `/${role}/analytics`,
-      icon: <BarChart3 className="w-5 h-5" />,
-    },
-    {
-      label: 'Billing',
-      href: `/${role}/billing`,
-      icon: <CreditCard className="w-5 h-5" />,
     },
     {
       label: 'Settings',
@@ -74,6 +69,46 @@ export function Sidebar({ role, userName }: SidebarProps) {
       icon: <Settings className="w-5 h-5" />,
     },
   ];
+
+  const studentNavItems: NavItem[] = [
+    {
+      label: 'Dashboard',
+      href: `/${role}/dashboard`,
+      icon: <LayoutDashboard className="w-5 h-5" />,
+    },
+    {
+      label: 'Profile',
+      href: `/${role}/profile`,
+      icon: <User className="w-5 h-5" />,
+    },
+    {
+      label: 'NEET Papers',
+      href: `/${role}/papers`,
+      icon: <BookOpen className="w-5 h-5" />,
+    },
+    {
+      label: 'Mock Tests',
+      href: `/${role}/mock-tests`,
+      icon: <Target className="w-5 h-5" />,
+    },
+    {
+      label: 'Practice',
+      href: `/${role}/practice`,
+      icon: <FileText className="w-5 h-5" />,
+    },
+    {
+      label: 'My Results',
+      href: `/${role}/results`,
+      icon: <Users className="w-5 h-5" />,
+    },
+    {
+      label: 'Settings',
+      href: `/${role}/settings`,
+      icon: <Settings className="w-5 h-5" />,
+    },
+  ];
+
+  const navItems = role === 'admin' ? adminNavItems : studentNavItems;
 
   const handleLogout = async () => {
     await signOut();
@@ -83,17 +118,20 @@ export function Sidebar({ role, userName }: SidebarProps) {
   return (
     <aside className="w-64 bg-slate-900 text-white min-h-screen flex flex-col">
       {/* Logo */}
-      <div className="p-6 border-b border-slate-800">
+      <Link
+        href="/"
+        className="block p-6 border-b border-slate-800 hover:bg-slate-800/50 transition-colors"
+      >
         <div className="flex items-center space-x-3">
           <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center">
-            <span className="text-xl">🤖</span>
+            <span className="text-xl">📚</span>
           </div>
           <div>
             <h1 className="text-lg font-bold">{BRANDING.APP_NAME_FULL}</h1>
             <p className="text-xs text-slate-400">{BRANDING.TAGLINE}</p>
           </div>
         </div>
-      </div>
+      </Link>
 
       {/* User Info */}
       <div className="px-6 py-4 border-b border-slate-800">

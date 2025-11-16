@@ -144,7 +144,7 @@ app.listen(PORT, () => {
   console.log(`   POST /api/auth/sign-in      - Login (Active)`);
   console.log(`   GET  /api/auth/session      - Get current session (Active)`);
   console.log(`   POST /api/auth/sign-out     - Logout (Active)`);
-  console.log(`   POST /api/auth/sign-up      - Register new user (DISABLED - Admin only)`);
+  console.log(`   POST /api/auth/sign-up      - Register new student (Active)`);
   console.log(`   GET  /api/admin/*           - Admin routes (requires admin role)`);
   console.log(`   GET  /api/student/*         - Student routes (requires student role)`);
   console.log(`   GET  /api/exam/*            - Exam routes (papers, mock tests)`);

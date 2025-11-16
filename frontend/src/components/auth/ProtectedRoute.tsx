@@ -11,7 +11,7 @@ import { useSession } from '@/lib/auth-client';
  */
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  requiredRole?: 'admin' | 'buyer';
+  requiredRole?: 'admin' | 'student';
 }
 
 export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) {
@@ -31,8 +31,8 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
         // Redirect to appropriate dashboard based on actual role
         if (userRole === 'admin') {
           router.push('/admin/dashboard');
-        } else if (userRole === 'buyer') {
-          router.push('/buyer/dashboard');
+        } else if (userRole === 'student') {
+          router.push('/student/dashboard');
         } else {
           router.push('/login');
         }
