@@ -377,18 +377,18 @@ jobs:
 
               # Backend deployment tasks
               cd ~/apps/testriser/backend
+
+              # ALWAYS backup and run migrations (even for schema-only changes)
+              backup_database
+              run_migrations
+
+              # Build backend only if code changed or dist/ doesn't exist
               if [ "$BACKEND_CHANGED" == "true" ] || [ ! -f "dist/server.js" ]; then
-                echo "Deploying backend..."
-
-                # Create backup before deployment
-                backup_database
-
-                # Build if needed (skips if dist/ exists from CI)
+                echo "Building backend..."
                 build_backend
-                run_migrations
                 seed_database
               else
-                echo "○ Skipping backend deployment (no changes, dist/ exists)"
+                echo "○ Skipping backend build (no code changes, dist/ exists)"
               fi
 
               # Frontend deployment tasks
