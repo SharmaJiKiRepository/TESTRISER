@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -22,28 +22,9 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>;
 
 /**
- * Login Page
- *
- * HOW TO USE:
- *
- * 1. ADMIN LOGIN:
- *    Email: admin@testriser.com
- *    Password: admin123
- *    - Will redirect to /admin/dashboard
- *    - Can only access /admin/* routes
- *    - Cannot access /student/* routes (will get 403 Forbidden)
- *
- * 2. STUDENT LOGIN:
- *    Email: student@testriser.com
- *    Password: student123
- *    - Will redirect to /student/dashboard
- *    - Can only access /student/* routes
- *    - Cannot access /admin/* routes (will get 403 Forbidden)
- *
- * The system uses role-based authentication with JWT.
- * Tokens are shared between Next.js frontend and Express backend.
+ * Login Page Content - Uses searchParams
  */
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [error, setError] = useState<string>('');
@@ -162,5 +143,45 @@ export default function LoginPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/**
+ * Login Page
+ *
+ * HOW TO USE:
+ *
+ * 1. ADMIN LOGIN:
+ *    Email: admin@testriser.com
+ *    Password: admin123
+ *    - Will redirect to /admin/dashboard
+ *    - Can only access /admin/* routes
+ *    - Cannot access /student/* routes (will get 403 Forbidden)
+ *
+ * 2. STUDENT LOGIN:
+ *    Email: student@testriser.com
+ *    Password: student123
+ *    - Will redirect to homepage (/)
+ *    - Can access dashboard via profile menu
+ *    - Can only access /student/* routes
+ *    - Cannot access /admin/* routes (will get 403 Forbidden)
+ *
+ * The system uses role-based authentication with JWT.
+ * Tokens are shared between Next.js frontend and Express backend.
+ */
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+            <p className="mt-4 text-muted-foreground">Loading...</p>
+          </div>
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }
