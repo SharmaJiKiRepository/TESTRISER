@@ -19,9 +19,9 @@ export default function BuyerLayout({ children }: { children: React.ReactNode })
   const { data: session } = useSession();
 
   return (
-    <ProtectedRoute requiredRole="buyer">
+    <ProtectedRoute requiredRole="student">
       <div className="flex min-h-screen">
-        <Sidebar role="buyer" userName={session?.user?.name} />
+        <Sidebar role="student" userName={session?.user?.name} />
         <main className="flex-1 bg-slate-50">{children}</main>
       </div>
     </ProtectedRoute>

@@ -1,17 +1,17 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import Link from 'next/link';
 import { signIn } from '@/lib/auth-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BRANDING, EMAILS } from '@/lib/constants/branding';
-import { DEMO_CREDENTIALS } from '@/lib/constants/auth';
+import { BRANDING } from '@/lib/constants/branding';
 
 // Form validation schema
 const loginSchema = z.object({
@@ -22,31 +22,21 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>;
 
 /**
- * Login Page
- *
- * HOW TO USE:
- *
- * 1. ADMIN LOGIN:
- *    Email: admin@testriser.com
- *    Password: admin123
- *    - Will redirect to /admin/dashboard
- *    - Can only access /admin/* routes
- *    - Cannot access /student/* routes (will get 403 Forbidden)
- *
- * 2. STUDENT LOGIN:
- *    Email: student@testriser.com
- *    Password: student123
- *    - Will redirect to /student/dashboard
- *    - Can only access /student/* routes
- *    - Cannot access /admin/* routes (will get 403 Forbidden)
- *
- * The system uses role-based authentication with JWT.
- * Tokens are shared between Next.js frontend and Express backend.
+ * Login Page Content - Uses searchParams
  */
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [error, setError] = useState<string>('');
+  const [successMessage, setSuccessMessage] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    // Show success message if redirected from signup
+    if (searchParams.get('registered') === 'true') {
+      setSuccessMessage('Account created successfully! Please sign in.');
+    }
+  }, [searchParams]);
 
   const {
     register,
@@ -68,7 +58,8 @@ export default function LoginPage() {
       if (result.user.role === 'admin') {
         router.push('/admin/dashboard');
       } else if (result.user.role === 'student') {
-        router.push('/student/dashboard');
+        // Students go to homepage, can access dashboard via profile menu
+        router.push('/');
       }
     } catch (err: any) {
       setError(err.message || 'An error occurred during login');
@@ -106,7 +97,12 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">Password</Label>
+                <Link href="/forgot-password" className="text-xs text-primary hover:underline">
+                  Forgot Password?
+                </Link>
+              </div>
               <Input
                 id="password"
                 type="password"
@@ -119,6 +115,12 @@ export default function LoginPage() {
               )}
             </div>
 
+            {successMessage && (
+              <div className="p-3 text-sm text-green-700 bg-green-50 border border-green-200 rounded-md">
+                {successMessage}
+              </div>
+            )}
+
             {error && (
               <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">
                 {error}
@@ -130,23 +132,56 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-6 p-4 bg-muted rounded-lg space-y-3 text-sm">
-            <p className="font-semibold">Demo Credentials:</p>
-            <div>
-              <p className="font-medium">{DEMO_CREDENTIALS.ADMIN.label}:</p>
-              <p className="text-muted-foreground">
-                {EMAILS.ADMIN} / {DEMO_CREDENTIALS.ADMIN.password}
-              </p>
-            </div>
-            <div>
-              <p className="font-medium">{DEMO_CREDENTIALS.STUDENT.label}:</p>
-              <p className="text-muted-foreground">
-                {EMAILS.DEMO_STUDENT} / {DEMO_CREDENTIALS.STUDENT.password}
-              </p>
-            </div>
+          <div className="mt-4 text-center">
+            <p className="text-sm text-muted-foreground">
+              Don&apos;t have an account?{' '}
+              <Link href="/signup" className="text-primary hover:underline font-medium">
+                Create account
+              </Link>
+            </p>
           </div>
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/**
+ * Login Page
+ *
+ * HOW TO USE:
+ *
+ * 1. ADMIN LOGIN:
+ *    Email: admin@testriser.com
+ *    Password: admin123
+ *    - Will redirect to /admin/dashboard
+ *    - Can only access /admin/* routes
+ *    - Cannot access /student/* routes (will get 403 Forbidden)
+ *
+ * 2. STUDENT LOGIN:
+ *    Email: student@testriser.com
+ *    Password: student123
+ *    - Will redirect to homepage (/)
+ *    - Can access dashboard via profile menu
+ *    - Can only access /student/* routes
+ *    - Cannot access /admin/* routes (will get 403 Forbidden)
+ *
+ * The system uses role-based authentication with JWT.
+ * Tokens are shared between Next.js frontend and Express backend.
+ */
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+            <p className="mt-4 text-muted-foreground">Loading...</p>
+          </div>
+        </div>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }
