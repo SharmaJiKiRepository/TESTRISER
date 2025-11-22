@@ -1,0 +1,8 @@
+
+# Uploads directory
+uploads/
+
+# Test scripts
+test-*.js
+test-*.ts
+analyze-*.js

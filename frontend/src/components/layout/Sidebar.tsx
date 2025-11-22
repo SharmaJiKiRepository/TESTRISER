@@ -12,6 +12,7 @@ import {
   Settings,
   LogOut,
   User,
+  Upload,
 } from 'lucide-react';
 import { signOut } from '@/lib/auth-client';
 import { useRouter } from 'next/navigation';
@@ -42,6 +43,11 @@ export function Sidebar({ role, userName }: SidebarProps) {
       label: 'Dashboard',
       href: `/${role}/dashboard`,
       icon: <LayoutDashboard className="w-5 h-5" />,
+    },
+    {
+      label: 'Books',
+      href: `/${role}/books`,
+      icon: <Upload className="w-5 h-5" />,
     },
     {
       label: 'Papers',

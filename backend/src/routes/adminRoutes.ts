@@ -4,6 +4,7 @@ import * as papersController from '../controllers/papersController';
 import * as questionsController from '../controllers/questionsController';
 import * as mockTestsController from '../controllers/mockTestsController';
 import * as contactController from '../controllers/contactController';
+import { uploadPDFBook } from '../middleware/upload';
 
 const router = Router();
 
@@ -30,6 +31,7 @@ router.get('/questions', questionsController.getAllQuestions);
 router.get('/questions/:id', questionsController.getQuestionById);
 router.post('/questions', questionsController.createQuestion);
 router.post('/questions/bulk', questionsController.bulkCreateQuestions);
+router.post('/questions/upload-pdf', uploadPDFBook, questionsController.uploadPDFQuestions);
 router.put('/questions/:id', questionsController.updateQuestion);
 router.delete('/questions/:id', questionsController.deleteQuestion);
 
