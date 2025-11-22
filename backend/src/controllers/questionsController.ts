@@ -3,6 +3,8 @@ import { db } from '../config/database';
 import { questions } from '../models/schema';
 import { eq, and } from 'drizzle-orm';
 import { HTTP_STATUS } from '../config/constants';
+import { PDFParserService } from '../services/pdfParserService';
+import fs from 'fs';
 
 /**
  * Get all questions (with optional filters)
@@ -247,6 +249,107 @@ export async function deleteQuestion(req: Request, res: Response) {
     console.error('Error deleting question:', error);
     res.status(HTTP_STATUS.SERVER_ERROR).json({
       error: 'Failed to delete question',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+}
+
+/**
+ * Upload PDF and extract questions directly
+ * @route POST /api/admin/questions/upload-pdf
+ */
+export async function uploadPDFQuestions(req: Request, res: Response) {
+  try {
+    const user = (req as any).user;
+    if (!user) {
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json({ error: 'Unauthorized' });
+    }
+
+    // Validate file upload
+    const file = req.file;
+    if (!file) {
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({ error: 'No PDF file uploaded' });
+    }
+
+    // Validate subject
+    const { subject, topic, paperId } = req.body;
+    if (!subject || !['physics', 'chemistry', 'biology'].includes(subject)) {
+      // Clean up uploaded file
+      if (fs.existsSync(file.path)) {
+        fs.unlinkSync(file.path);
+      }
+      return res.status(HTTP_STATUS.BAD_REQUEST).json({
+        error: 'Valid subject is required (physics, chemistry, or biology)',
+      });
+    }
+
+    console.log('📄 Processing PDF:', file.filename);
+    console.log('📚 Subject:', subject);
+
+    // Parse PDF
+    const pdfText = await PDFParserService.parsePDF(file.path);
+    console.log('✅ PDF parsed, text length:', pdfText.length);
+
+    // Extract questions from PDF
+    const extractedQuestions = await PDFParserService.extractQuestions(
+      pdfText,
+      subject as 'physics' | 'chemistry' | 'biology'
+    );
+    console.log('✅ Questions extracted:', extractedQuestions.length);
+
+    // Save questions to database
+    const savedQuestions: any[] = [];
+    for (const q of extractedQuestions) {
+      const [savedQuestion] = await db
+        .insert(questions)
+        .values({
+          subject: subject as 'physics' | 'chemistry' | 'biology',
+          topic: topic || q.topic || '',
+          paperId: paperId || null,
+          questionText: q.questionText,
+          questionType: 'single_correct',
+          optionA: q.optionA,
+          optionB: q.optionB,
+          optionC: q.optionC,
+          optionD: q.optionD,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation || null,
+          difficulty: q.difficulty || 'medium',
+          marksPositive: '4.00',
+          marksNegative: '1.00',
+          questionNumber: savedQuestions.length + 1,
+          examYear: q.examYear || null,
+          examType: q.examType || null,
+        })
+        .returning();
+
+      savedQuestions.push(savedQuestion);
+    }
+
+    // Clean up uploaded file
+    if (fs.existsSync(file.path)) {
+      fs.unlinkSync(file.path);
+    }
+
+    res.status(HTTP_STATUS.CREATED).json({
+      success: true,
+      message: `Successfully extracted and saved ${savedQuestions.length} questions`,
+      data: {
+        totalQuestions: savedQuestions.length,
+        questions: savedQuestions,
+      },
+    });
+  } catch (error: any) {
+    console.error('❌ Error uploading PDF questions:', error);
+
+    // Clean up file on error
+    const file = req.file;
+    if (file && fs.existsSync(file.path)) {
+      fs.unlinkSync(file.path);
+    }
+
+    res.status(HTTP_STATUS.SERVER_ERROR).json({
+      error: 'Failed to process PDF',
       message: error instanceof Error ? error.message : 'Unknown error',
     });
   }

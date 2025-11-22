@@ -50,6 +50,14 @@ export const mockTestTypeEnum = pgEnum('mock_test_type', [
   'chapter_wise',
 ]);
 
+// Book upload status enum
+export const bookUploadStatusEnum = pgEnum('book_upload_status', [
+  'pending',
+  'processing',
+  'completed',
+  'failed',
+]);
+
 // ============================================================================
 // USERS TABLE
 // ============================================================================
@@ -89,15 +97,71 @@ export const papers = pgTable('papers', {
 });
 
 // ============================================================================
+// BOOKS TABLE (PDF uploads for question extraction)
+// ============================================================================
+
+export const books = pgTable('books', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: varchar('title', { length: 255 }).notNull(),
+  description: text('description'),
+  filename: varchar('filename', { length: 500 }).notNull(), // Original filename
+  filePath: text('file_path').notNull(), // Path where file is stored
+  fileSize: integer('file_size').notNull(), // File size in bytes
+  subject: subjectEnum('subject'), // Physics, Chemistry, or Biology
+  uploadStatus: bookUploadStatusEnum('upload_status').notNull().default('pending'),
+  totalQuestionsExtracted: integer('total_questions_extracted').default(0),
+  uploadedBy: uuid('uploaded_by').references(() => users.id, { onDelete: 'set null' }),
+  processingStartedAt: timestamp('processing_started_at'),
+  processingCompletedAt: timestamp('processing_completed_at'),
+  errorMessage: text('error_message'), // Error details if processing failed
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// ============================================================================
+// CHAPTERS TABLE (For organizing questions by chapter)
+// ============================================================================
+
+export const chapters = pgTable('chapters', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  bookId: uuid('book_id').references(() => books.id, { onDelete: 'cascade' }),
+  chapterNumber: integer('chapter_number').notNull(), // e.g., 1, 2, 3
+  name: varchar('name', { length: 500 }).notNull(), // e.g., "Units and Measurements"
+  subject: subjectEnum('subject').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// ============================================================================
+// TOPICS TABLE (For organizing questions by topic within chapters)
+// ============================================================================
+
+export const topics = pgTable('topics', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  chapterId: uuid('chapter_id')
+    .references(() => chapters.id, { onDelete: 'cascade' })
+    .notNull(),
+  topicNumber: integer('topic_number').notNull(), // e.g., 1, 2
+  name: varchar('name', { length: 500 }).notNull(), // e.g., "Units", "Errors in Measurement and Significant Figure"
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// ============================================================================
 // QUESTIONS TABLE
 // ============================================================================
 
 export const questions = pgTable('questions', {
   id: uuid('id').primaryKey().defaultRandom(),
   paperId: uuid('paper_id').references(() => papers.id, { onDelete: 'cascade' }),
+  bookId: uuid('book_id').references(() => books.id, { onDelete: 'set null' }), // Source book if extracted from PDF
+  chapterId: uuid('chapter_id').references(() => chapters.id, { onDelete: 'set null' }), // Reference to chapter
+  topicId: uuid('topic_id').references(() => topics.id, { onDelete: 'set null' }), // Reference to topic
   subject: subjectEnum('subject').notNull(),
   topic: varchar('topic', { length: 255 }).notNull(), // e.g., "Mechanics", "Organic Chemistry"
   subtopic: varchar('subtopic', { length: 255 }), // e.g., "Newton's Laws", "Alkanes"
+  examYear: integer('exam_year'), // Year extracted from exam marker, e.g., 2020 from [NEET (Sep.) 2020]
+  examType: varchar('exam_type', { length: 100 }), // e.g., "NEET", "CBSE AIPMT"
   questionText: text('question_text').notNull(),
   questionImage: text('question_image'), // URL to question image if any
   questionType: questionTypeEnum('question_type').notNull().default('single_correct'),
@@ -255,10 +319,48 @@ export const papersRelations = relations(papers, ({ many }) => ({
   studentExams: many(studentExams),
 }));
 
+export const booksRelations = relations(books, ({ one, many }) => ({
+  uploadedByUser: one(users, {
+    fields: [books.uploadedBy],
+    references: [users.id],
+  }),
+  chapters: many(chapters),
+  questions: many(questions),
+}));
+
+export const chaptersRelations = relations(chapters, ({ one, many }) => ({
+  book: one(books, {
+    fields: [chapters.bookId],
+    references: [books.id],
+  }),
+  topics: many(topics),
+  questions: many(questions),
+}));
+
+export const topicsRelations = relations(topics, ({ one, many }) => ({
+  chapter: one(chapters, {
+    fields: [topics.chapterId],
+    references: [chapters.id],
+  }),
+  questions: many(questions),
+}));
+
 export const questionsRelations = relations(questions, ({ one, many }) => ({
   paper: one(papers, {
     fields: [questions.paperId],
     references: [papers.id],
+  }),
+  book: one(books, {
+    fields: [questions.bookId],
+    references: [books.id],
+  }),
+  chapter: one(chapters, {
+    fields: [questions.chapterId],
+    references: [chapters.id],
+  }),
+  topic: one(topics, {
+    fields: [questions.topicId],
+    references: [topics.id],
   }),
   mockTestQuestions: many(mockTestQuestions),
   studentAnswers: many(studentAnswers),
@@ -328,6 +430,15 @@ export type NewUser = typeof users.$inferInsert;
 
 export type Paper = typeof papers.$inferSelect;
 export type NewPaper = typeof papers.$inferInsert;
+
+export type Book = typeof books.$inferSelect;
+export type NewBook = typeof books.$inferInsert;
+
+export type Chapter = typeof chapters.$inferSelect;
+export type NewChapter = typeof chapters.$inferInsert;
+
+export type Topic = typeof topics.$inferSelect;
+export type NewTopic = typeof topics.$inferInsert;
 
 export type Question = typeof questions.$inferSelect;
 export type NewQuestion = typeof questions.$inferInsert;

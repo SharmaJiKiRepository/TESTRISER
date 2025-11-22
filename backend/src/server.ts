@@ -13,6 +13,7 @@ import studentRoutes from './routes/studentRoutes';
 import examRoutes from './routes/examRoutes';
 import practiceRoutes from './routes/practiceRoutes';
 import contactRoutes from './routes/contactRoutes';
+import booksRoutes from './routes/booksRoutes';
 import { BRANDING } from './config/branding';
 
 // Version: 1.0.6 - Database health check and smart migrations
@@ -111,6 +112,7 @@ app.get('/api-docs.json', (req: Request, res: Response) => {
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/admin/books', booksRoutes); // Books management (admin only)
 app.use('/api/student', studentRoutes);
 app.use('/api/exam', examRoutes);
 app.use('/api/practice', practiceRoutes);
@@ -146,6 +148,9 @@ app.listen(PORT, () => {
   console.log(`   POST /api/auth/sign-out     - Logout (Active)`);
   console.log(`   POST /api/auth/sign-up      - Register new student (Active)`);
   console.log(`   GET  /api/admin/*           - Admin routes (requires admin role)`);
+  console.log(`   POST /api/admin/books/upload - Upload PDF book for question extraction`);
+  console.log(`   GET  /api/admin/books       - List all books with status`);
+  console.log(`   POST /api/admin/questions/upload-pdf - Upload PDF to extract questions directly`);
   console.log(`   GET  /api/student/*         - Student routes (requires student role)`);
   console.log(`   GET  /api/exam/*            - Exam routes (papers, mock tests)`);
   console.log(`   GET  /api/practice/*        - Practice routes (questionwise)`);
