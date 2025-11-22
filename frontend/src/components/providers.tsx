@@ -4,10 +4,11 @@ import { Provider } from 'react-redux';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { store } from '@/store/store';
 import { useState } from 'react';
+import { ThemeProvider } from '@/components/theme-provider';
 
 /**
  * Application Providers
- * Wraps the app with Redux and React Query providers
+ * Wraps the app with Redux, React Query, and Theme providers
  */
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -24,7 +25,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <Provider store={store}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>{children}</ThemeProvider>
+      </QueryClientProvider>
     </Provider>
   );
 }
