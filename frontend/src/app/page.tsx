@@ -13,7 +13,7 @@
  * - Responsive design with mobile-first approach
  */
 
-import { useEffect, useState, useCallback, memo } from 'react';
+import { useEffect, useState, useCallback, memo, JSX } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession, signOut } from '@/lib/auth-client';
 import Link from 'next/link';
@@ -93,37 +93,43 @@ const FEATURES: Feature[] = [
   {
     icon: Brain,
     title: 'AI-Powered Analysis',
-    description: 'Get personalized insights on your weak areas and receive AI-curated questions to improve faster.',
+    description:
+      'Get personalized insights on your weak areas and receive AI-curated questions to improve faster.',
     color: 'blue',
   },
   {
     icon: Target,
     title: 'Smart Mock Tests',
-    description: 'Full-length tests with real exam interface, detailed solutions, and performance benchmarking.',
+    description:
+      'Full-length tests with real exam interface, detailed solutions, and performance benchmarking.',
     color: 'purple',
   },
   {
     icon: BarChart3,
     title: 'Performance Analytics',
-    description: 'Track your progress with detailed analytics, identify patterns, and optimize your study plan.',
+    description:
+      'Track your progress with detailed analytics, identify patterns, and optimize your study plan.',
     color: 'green',
   },
   {
     icon: BookOpen,
     title: '10 Years PYQs',
-    description: 'Access previous year questions from 2015-2024 with detailed explanations and shortcuts.',
+    description:
+      'Access previous year questions from 2015-2024 with detailed explanations and shortcuts.',
     color: 'orange',
   },
   {
     icon: FileText,
     title: '50,000+ Questions',
-    description: 'Comprehensive question bank covering Physics, Chemistry, and Biology with varying difficulty.',
+    description:
+      'Comprehensive question bank covering Physics, Chemistry, and Biology with varying difficulty.',
     color: 'pink',
   },
   {
     icon: Clock,
     title: 'Timed Practice',
-    description: 'Build exam stamina with timed practice sessions and learn effective time management.',
+    description:
+      'Build exam stamina with timed practice sessions and learn effective time management.',
     color: 'cyan',
   },
 ];
@@ -135,21 +141,39 @@ const SUBJECTS: Subject[] = [
     questions: 15000,
     color: 'blue',
     icon: Atom,
-    topics: ['Mechanics & Kinematics', 'Thermodynamics', 'Electromagnetism', 'Optics & Modern Physics', 'Waves & Oscillations'],
+    topics: [
+      'Mechanics & Kinematics',
+      'Thermodynamics',
+      'Electromagnetism',
+      'Optics & Modern Physics',
+      'Waves & Oscillations',
+    ],
   },
   {
     name: 'Chemistry',
     questions: 15000,
     color: 'green',
     icon: Microscope,
-    topics: ['Physical Chemistry', 'Organic Chemistry', 'Inorganic Chemistry', 'Environmental Chemistry', 'Coordination Compounds'],
+    topics: [
+      'Physical Chemistry',
+      'Organic Chemistry',
+      'Inorganic Chemistry',
+      'Environmental Chemistry',
+      'Coordination Compounds',
+    ],
   },
   {
     name: 'Biology',
     questions: 20000,
     color: 'purple',
     icon: Leaf,
-    topics: ['Botany (45 questions)', 'Zoology (45 questions)', 'Genetics & Evolution', 'Ecology & Environment', 'Human Physiology'],
+    topics: [
+      'Botany (45 questions)',
+      'Zoology (45 questions)',
+      'Genetics & Evolution',
+      'Ecology & Environment',
+      'Human Physiology',
+    ],
   },
 ];
 
@@ -159,21 +183,24 @@ const TESTIMONIALS: Testimonial[] = [
     name: 'Priya Sharma',
     score: 'AIR 245',
     initial: 'P',
-    review: 'TestRiser AI analysis helped me identify my weak areas in Organic Chemistry. The personalized practice questions were exactly what I needed!',
+    review:
+      'TestRiser AI analysis helped me identify my weak areas in Organic Chemistry. The personalized practice questions were exactly what I needed!',
     color: 'blue',
   },
   {
     name: 'Rahul Kumar',
     score: 'AIR 512',
     initial: 'R',
-    review: 'The mock tests were so similar to the actual NEET exam. The detailed solutions and performance analytics helped me improve consistently.',
+    review:
+      'The mock tests were so similar to the actual NEET exam. The detailed solutions and performance analytics helped me improve consistently.',
     color: 'purple',
   },
   {
     name: 'Ananya Patel',
     score: 'AIR 189',
     initial: 'A',
-    review: 'Best platform for NEET preparation! The PYQ section with chapter-wise sorting made revision super efficient. Highly recommended!',
+    review:
+      'Best platform for NEET preparation! The PYQ section with chapter-wise sorting made revision super efficient. Highly recommended!',
     color: 'green',
   },
 ];
@@ -194,7 +221,14 @@ const PRICING_PLANS: PricingPlan[] = [
     description: 'For serious aspirants',
     price: '499',
     period: '/month',
-    features: ['Unlimited Questions', 'AI-Powered Analytics', 'Unlimited Mock Tests', 'All PYQs (2015-2024)', 'Personalized Study Plan', 'Priority Support'],
+    features: [
+      'Unlimited Questions',
+      'AI-Powered Analytics',
+      'Unlimited Mock Tests',
+      'All PYQs (2015-2024)',
+      'Personalized Study Plan',
+      'Priority Support',
+    ],
     isPopular: true,
     buttonText: 'Start Free Trial',
     buttonVariant: 'default',
@@ -203,7 +237,14 @@ const PRICING_PLANS: PricingPlan[] = [
     name: 'Institute',
     description: 'For coaching centers',
     price: 'Custom',
-    features: ['Everything in Pro', 'Bulk Student Access', 'Admin Dashboard', 'Custom Branding', 'API Access', 'Dedicated Support'],
+    features: [
+      'Everything in Pro',
+      'Bulk Student Access',
+      'Admin Dashboard',
+      'Custom Branding',
+      'API Access',
+      'Dedicated Support',
+    ],
     buttonText: 'Contact Sales',
     buttonVariant: 'outline',
   },
@@ -229,7 +270,10 @@ const HERO_STATS = [
  * @param color - Color variant
  * @param type - Type of gradient (bg, text, border)
  */
-const getColorClasses = (color: string, type: 'gradient' | 'bg' | 'text' | 'border' = 'gradient'): string => {
+const getColorClasses = (
+  color: string,
+  type: 'gradient' | 'bg' | 'text' | 'border' = 'gradient'
+): string => {
   const colorMap: Record<string, Record<string, string>> = {
     blue: {
       gradient: 'from-blue-500 to-blue-600',
@@ -348,7 +392,9 @@ const Navigation = memo(function Navigation({
             ) : (
               <>
                 <Link href="/login" className="hidden sm:block">
-                  <Button variant="ghost" className="text-slate-600 text-sm">Sign In</Button>
+                  <Button variant="ghost" className="text-slate-600 text-sm">
+                    Sign In
+                  </Button>
                 </Link>
                 <Link href="/signup">
                   <Button className="bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 shadow-lg shadow-blue-500/25 text-xs sm:text-sm px-3 sm:px-4">
@@ -429,11 +475,7 @@ const ProfileDropdown = memo(function ProfileDropdown({
 
       {isOpen && (
         <>
-          <div
-            className="fixed inset-0 z-10"
-            onClick={() => setIsOpen(false)}
-            aria-hidden="true"
-          />
+          <div className="fixed inset-0 z-10" onClick={() => setIsOpen(false)} aria-hidden="true" />
           <div
             className="absolute right-0 mt-2 w-48 sm:w-56 bg-white rounded-xl shadow-xl border border-slate-200 z-20 overflow-hidden"
             role="menu"
@@ -501,11 +543,16 @@ const HeroSection = memo(function HeroSection() {
               className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-bold text-slate-900 leading-tight mb-4"
             >
               Master NEET with
-              <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent"> Smart AI</span> Learning
+              <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                {' '}
+                Smart AI
+              </span>{' '}
+              Learning
             </h1>
 
             <p className="text-base sm:text-lg text-slate-600 mb-6 leading-relaxed max-w-xl mx-auto lg:mx-0">
-              Join 50,000+ students using AI-powered practice tests, personalized study plans, and real-time performance analytics to crack NEET with confidence.
+              Join 50,000+ students using AI-powered practice tests, personalized study plans, and
+              real-time performance analytics to crack NEET with confidence.
             </p>
 
             <div className="mb-6">
@@ -541,12 +588,17 @@ const HeroSection = memo(function HeroSection() {
                     key={stat.label}
                     className={`text-center p-3 sm:p-4 bg-gradient-to-br from-${stat.color}-50 to-${stat.color}-100 rounded-xl sm:rounded-2xl`}
                   >
-                    <div className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-${stat.color}-600 mb-0.5`}>
+                    <div
+                      className={`text-2xl sm:text-3xl lg:text-4xl font-bold text-${stat.color}-600 mb-0.5`}
+                    >
                       {stat.value}
                     </div>
                     <div className="text-xs sm:text-sm text-slate-600 flex items-center justify-center">
                       {stat.hasStar && (
-                        <Star className="w-3 h-3 text-yellow-500 fill-yellow-500 mr-1" aria-hidden="true" />
+                        <Star
+                          className="w-3 h-3 text-yellow-500 fill-yellow-500 mr-1"
+                          aria-hidden="true"
+                        />
                       )}
                       {stat.label}
                     </div>
@@ -572,14 +624,20 @@ const HeroSection = memo(function HeroSection() {
  */
 const TrustedBySection = memo(function TrustedBySection() {
   return (
-    <section className="py-8 sm:py-12 bg-white border-y border-slate-100" aria-label="Trusted by top coaching institutes">
+    <section
+      className="py-8 sm:py-12 bg-white border-y border-slate-100"
+      aria-label="Trusted by top coaching institutes"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <p className="text-center text-xs sm:text-sm text-slate-500 mb-4 sm:mb-6">
           Trusted by students from top coaching institutes
         </p>
         <div className="flex flex-wrap justify-center items-center gap-6 sm:gap-8 lg:gap-16 opacity-60">
           {TRUSTED_INSTITUTES.map((institute) => (
-            <div key={institute} className="text-base sm:text-lg lg:text-xl font-bold text-slate-400">
+            <div
+              key={institute}
+              className="text-base sm:text-lg lg:text-xl font-bold text-slate-400"
+            >
               {institute}
             </div>
           ))}
@@ -619,18 +677,26 @@ const FeatureCard = memo(function FeatureCard({ feature }: { feature: Feature })
  */
 const FeaturesSection = memo(function FeaturesSection() {
   return (
-    <section id="features" className="py-12 sm:py-16 lg:py-20 bg-white" aria-labelledby="features-heading">
+    <section
+      id="features"
+      className="py-12 sm:py-16 lg:py-20 bg-white"
+      aria-labelledby="features-heading"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <header className="text-center mb-10 sm:mb-12 lg:mb-16">
           <div className="inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 bg-purple-100 rounded-full text-purple-700 text-xs sm:text-sm font-medium mb-3 sm:mb-4">
             <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 mr-1.5 sm:mr-2" aria-hidden="true" />
             Powerful Features
           </div>
-          <h2 id="features-heading" className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-3 sm:mb-4">
+          <h2
+            id="features-heading"
+            className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-3 sm:mb-4"
+          >
             Everything You Need to <span className="text-primary">Crack NEET</span>
           </h2>
           <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-2xl mx-auto">
-            Our AI-powered platform provides comprehensive tools designed to maximize your NEET preparation efficiency.
+            Our AI-powered platform provides comprehensive tools designed to maximize your NEET
+            preparation efficiency.
           </p>
         </header>
 
@@ -649,23 +715,36 @@ const FeaturesSection = memo(function FeaturesSection() {
  */
 const SubjectCard = memo(function SubjectCard({ subject }: { subject: Subject }) {
   const Icon = subject.icon;
-  const gradientClass = subject.color === 'green' ? 'from-green-500 to-emerald-500' : `from-${subject.color}-500 to-${subject.color}-600`;
+  const gradientClass =
+    subject.color === 'green'
+      ? 'from-green-500 to-emerald-500'
+      : `from-${subject.color}-500 to-${subject.color}-600`;
 
   return (
     <article className="bg-white rounded-xl sm:rounded-2xl shadow-lg overflow-hidden border border-slate-100 hover:shadow-xl transition-shadow">
       <div className={`h-1.5 sm:h-2 bg-gradient-to-r ${gradientClass}`} />
       <div className="p-4 sm:p-6">
-        <div className={`w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 ${getColorClasses(subject.color, 'bg')} rounded-xl sm:rounded-2xl flex items-center justify-center mb-3 sm:mb-4`}>
-          <Icon className={`w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 ${getColorClasses(subject.color, 'text')}`} aria-hidden="true" />
+        <div
+          className={`w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 ${getColorClasses(subject.color, 'bg')} rounded-xl sm:rounded-2xl flex items-center justify-center mb-3 sm:mb-4`}
+        >
+          <Icon
+            className={`w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 ${getColorClasses(subject.color, 'text')}`}
+            aria-hidden="true"
+          />
         </div>
-        <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-1 sm:mb-2">{subject.name}</h3>
+        <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-1 sm:mb-2">
+          {subject.name}
+        </h3>
         <p className="text-slate-600 text-sm mb-3 sm:mb-4">
           {subject.name === 'Biology' ? '90' : '45'} questions per paper
         </p>
         <ul className="space-y-2 sm:space-y-3" role="list">
           {subject.topics.map((topic) => (
             <li key={topic} className="flex items-center text-xs sm:text-sm text-slate-600">
-              <CheckCircle className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${getColorClasses(subject.color, 'text')} mr-2 flex-shrink-0`} aria-hidden="true" />
+              <CheckCircle
+                className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${getColorClasses(subject.color, 'text')} mr-2 flex-shrink-0`}
+                aria-hidden="true"
+              />
               {topic}
             </li>
           ))}
@@ -673,7 +752,9 @@ const SubjectCard = memo(function SubjectCard({ subject }: { subject: Subject })
         <div className="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100">
           <div className="flex justify-between text-xs sm:text-sm">
             <span className="text-slate-500">Questions</span>
-            <span className="font-semibold text-slate-900">{subject.questions.toLocaleString()}+</span>
+            <span className="font-semibold text-slate-900">
+              {subject.questions.toLocaleString()}+
+            </span>
           </div>
         </div>
       </div>
@@ -686,10 +767,17 @@ const SubjectCard = memo(function SubjectCard({ subject }: { subject: Subject })
  */
 const SubjectsSection = memo(function SubjectsSection() {
   return (
-    <section id="subjects" className="py-12 sm:py-16 lg:py-20 bg-gradient-to-br from-slate-50 to-slate-100" aria-labelledby="subjects-heading">
+    <section
+      id="subjects"
+      className="py-12 sm:py-16 lg:py-20 bg-gradient-to-br from-slate-50 to-slate-100"
+      aria-labelledby="subjects-heading"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <header className="text-center mb-10 sm:mb-12 lg:mb-16">
-          <h2 id="subjects-heading" className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-3 sm:mb-4">
+          <h2
+            id="subjects-heading"
+            className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-3 sm:mb-4"
+          >
             Complete <span className="text-primary">Subject Coverage</span>
           </h2>
           <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-2xl mx-auto">
@@ -712,16 +800,34 @@ const SubjectsSection = memo(function SubjectsSection() {
  */
 const HowItWorksSection = memo(function HowItWorksSection() {
   const steps = [
-    { icon: Users, title: 'Create Account', description: 'Sign up for free in 30 seconds and get instant access to all features', color: 'blue' },
-    { icon: Target, title: 'Practice & Learn', description: 'Take mock tests, solve PYQs, and get AI-powered feedback on your performance', color: 'purple' },
-    { icon: Award, title: 'Crack NEET', description: 'Improve continuously with analytics and achieve your dream medical seat', color: 'green' },
+    {
+      icon: Users,
+      title: 'Create Account',
+      description: 'Sign up for free in 30 seconds and get instant access to all features',
+      color: 'blue',
+    },
+    {
+      icon: Target,
+      title: 'Practice & Learn',
+      description: 'Take mock tests, solve PYQs, and get AI-powered feedback on your performance',
+      color: 'purple',
+    },
+    {
+      icon: Award,
+      title: 'Crack NEET',
+      description: 'Improve continuously with analytics and achieve your dream medical seat',
+      color: 'green',
+    },
   ];
 
   return (
     <section className="py-12 sm:py-16 lg:py-20 bg-white" aria-labelledby="how-it-works-heading">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <header className="text-center mb-10 sm:mb-12 lg:mb-16">
-          <h2 id="how-it-works-heading" className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-3 sm:mb-4">
+          <h2
+            id="how-it-works-heading"
+            className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-3 sm:mb-4"
+          >
             How <span className="text-primary">It Works</span>
           </h2>
           <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-2xl mx-auto">
@@ -731,16 +837,26 @@ const HowItWorksSection = memo(function HowItWorksSection() {
 
         <div className="grid sm:grid-cols-3 gap-8 sm:gap-6 lg:gap-8 relative">
           {/* Connection Line - Desktop only */}
-          <div className="hidden sm:block absolute top-16 lg:top-20 left-1/4 right-1/4 h-0.5 bg-gradient-to-r from-blue-200 via-purple-200 to-green-200" aria-hidden="true" />
+          <div
+            className="hidden sm:block absolute top-16 lg:top-20 left-1/4 right-1/4 h-0.5 bg-gradient-to-r from-blue-200 via-purple-200 to-green-200"
+            aria-hidden="true"
+          />
 
           {steps.map((step, index) => {
             const Icon = step.icon;
             return (
               <div key={step.title} className="relative text-center">
-                <div className={`w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 bg-gradient-to-br ${getColorClasses(step.color, 'gradient')} rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto mb-4 sm:mb-6 shadow-lg shadow-${step.color}-500/25 relative z-10`}>
-                  <Icon className="w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 text-white" aria-hidden="true" />
+                <div
+                  className={`w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 bg-gradient-to-br ${getColorClasses(step.color, 'gradient')} rounded-xl sm:rounded-2xl flex items-center justify-center mx-auto mb-4 sm:mb-6 shadow-lg shadow-${step.color}-500/25 relative z-10`}
+                >
+                  <Icon
+                    className="w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 text-white"
+                    aria-hidden="true"
+                  />
                 </div>
-                <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 ${getColorClasses(step.color, 'bg')} rounded-full flex items-center justify-center ${getColorClasses(step.color, 'text')} font-bold text-xs sm:text-sm -mt-2 sm:-mt-3`}>
+                <div
+                  className={`absolute top-0 left-1/2 -translate-x-1/2 w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 ${getColorClasses(step.color, 'bg')} rounded-full flex items-center justify-center ${getColorClasses(step.color, 'text')} font-bold text-xs sm:text-sm -mt-2 sm:-mt-3`}
+                >
                   {index + 1}
                 </div>
                 <h3 className="text-base sm:text-lg lg:text-xl font-semibold text-slate-900 mb-1.5 sm:mb-2">
@@ -761,23 +877,35 @@ const HowItWorksSection = memo(function HowItWorksSection() {
 /**
  * Testimonial card component
  */
-const TestimonialCard = memo(function TestimonialCard({ testimonial }: { testimonial: Testimonial }) {
+const TestimonialCard = memo(function TestimonialCard({
+  testimonial,
+}: {
+  testimonial: Testimonial;
+}) {
   return (
     <article className="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg border border-slate-100 hover:shadow-xl transition-shadow">
       <div className="flex items-center mb-3 sm:mb-4" aria-label="5 out of 5 stars">
         {[1, 2, 3, 4, 5].map((star) => (
-          <Star key={star} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-yellow-400 fill-yellow-400" aria-hidden="true" />
+          <Star
+            key={star}
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-yellow-400 fill-yellow-400"
+            aria-hidden="true"
+          />
         ))}
       </div>
       <blockquote className="text-xs sm:text-sm lg:text-base text-slate-600 mb-4 sm:mb-6 leading-relaxed">
         "{testimonial.review}"
       </blockquote>
       <footer className="flex items-center">
-        <div className={`w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br ${getColorClasses(testimonial.color, 'gradient')} rounded-full flex items-center justify-center text-white font-bold mr-3 sm:mr-4 text-sm sm:text-base`}>
+        <div
+          className={`w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br ${getColorClasses(testimonial.color, 'gradient')} rounded-full flex items-center justify-center text-white font-bold mr-3 sm:mr-4 text-sm sm:text-base`}
+        >
           {testimonial.initial}
         </div>
         <div>
-          <cite className="font-semibold text-slate-900 not-italic text-sm sm:text-base">{testimonial.name}</cite>
+          <cite className="font-semibold text-slate-900 not-italic text-sm sm:text-base">
+            {testimonial.name}
+          </cite>
           <div className="text-xs sm:text-sm text-primary font-medium">{testimonial.score}</div>
         </div>
       </footer>
@@ -790,10 +918,17 @@ const TestimonialCard = memo(function TestimonialCard({ testimonial }: { testimo
  */
 const TestimonialsSection = memo(function TestimonialsSection() {
   return (
-    <section id="testimonials" className="py-12 sm:py-16 lg:py-20 bg-gradient-to-br from-blue-50 via-white to-purple-50" aria-labelledby="testimonials-heading">
+    <section
+      id="testimonials"
+      className="py-12 sm:py-16 lg:py-20 bg-gradient-to-br from-blue-50 via-white to-purple-50"
+      aria-labelledby="testimonials-heading"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <header className="text-center mb-10 sm:mb-12 lg:mb-16">
-          <h2 id="testimonials-heading" className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-3 sm:mb-4">
+          <h2
+            id="testimonials-heading"
+            className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-3 sm:mb-4"
+          >
             What Our <span className="text-primary">Students Say</span>
           </h2>
           <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-2xl mx-auto">
@@ -831,21 +966,29 @@ const PricingCard = memo(function PricingCard({ plan }: { plan: PricingPlan }) {
         </div>
       )}
 
-      <h3 className={`text-lg sm:text-xl font-bold mb-1 sm:mb-2 ${isPopular ? 'text-white' : 'text-slate-900'}`}>
+      <h3
+        className={`text-lg sm:text-xl font-bold mb-1 sm:mb-2 ${isPopular ? 'text-white' : 'text-slate-900'}`}
+      >
         {plan.name}
       </h3>
-      <p className={`text-xs sm:text-sm mb-3 sm:mb-4 ${isPopular ? 'text-blue-100' : 'text-slate-600'}`}>
+      <p
+        className={`text-xs sm:text-sm mb-3 sm:mb-4 ${isPopular ? 'text-blue-100' : 'text-slate-600'}`}
+      >
         {plan.description}
       </p>
 
       <div className="mb-4 sm:mb-6">
         {plan.price === 'Custom' ? (
-          <span className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${isPopular ? 'text-white' : 'text-slate-900'}`}>
+          <span
+            className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${isPopular ? 'text-white' : 'text-slate-900'}`}
+          >
             Custom
           </span>
         ) : (
           <>
-            <span className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${isPopular ? 'text-white' : 'text-slate-900'}`}>
+            <span
+              className={`text-2xl sm:text-3xl lg:text-4xl font-bold ${isPopular ? 'text-white' : 'text-slate-900'}`}
+            >
               {plan.price === '0' ? 'Free' : `₹${plan.price}`}
             </span>
             {plan.period && plan.price !== '0' && (
@@ -859,8 +1002,14 @@ const PricingCard = memo(function PricingCard({ plan }: { plan: PricingPlan }) {
 
       <ul className="space-y-2 sm:space-y-3 mb-6 sm:mb-8" role="list">
         {plan.features.map((feature) => (
-          <li key={feature} className={`flex items-center text-xs sm:text-sm ${isPopular ? 'text-white' : 'text-slate-600'}`}>
-            <CheckCircle className={`w-3.5 h-3.5 sm:w-4 sm:h-4 mr-2 flex-shrink-0 ${isPopular ? 'text-green-300' : 'text-green-500'}`} aria-hidden="true" />
+          <li
+            key={feature}
+            className={`flex items-center text-xs sm:text-sm ${isPopular ? 'text-white' : 'text-slate-600'}`}
+          >
+            <CheckCircle
+              className={`w-3.5 h-3.5 sm:w-4 sm:h-4 mr-2 flex-shrink-0 ${isPopular ? 'text-green-300' : 'text-green-500'}`}
+              aria-hidden="true"
+            />
             {feature}
           </li>
         ))}
@@ -885,10 +1034,17 @@ const PricingCard = memo(function PricingCard({ plan }: { plan: PricingPlan }) {
  */
 const PricingSection = memo(function PricingSection() {
   return (
-    <section id="pricing" className="py-12 sm:py-16 lg:py-20 bg-white" aria-labelledby="pricing-heading">
+    <section
+      id="pricing"
+      className="py-12 sm:py-16 lg:py-20 bg-white"
+      aria-labelledby="pricing-heading"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <header className="text-center mb-10 sm:mb-12 lg:mb-16">
-          <h2 id="pricing-heading" className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-3 sm:mb-4">
+          <h2
+            id="pricing-heading"
+            className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 mb-3 sm:mb-4"
+          >
             Simple, <span className="text-primary">Transparent Pricing</span>
           </h2>
           <p className="text-sm sm:text-base lg:text-lg text-slate-600 max-w-2xl mx-auto">
@@ -911,14 +1067,20 @@ const PricingSection = memo(function PricingSection() {
  */
 const CTASection = memo(function CTASection() {
   return (
-    <section className="py-12 sm:py-16 lg:py-20 bg-gradient-to-r from-blue-600 to-purple-600 relative overflow-hidden" aria-labelledby="cta-heading">
+    <section
+      className="py-12 sm:py-16 lg:py-20 bg-gradient-to-r from-blue-600 to-purple-600 relative overflow-hidden"
+      aria-labelledby="cta-heading"
+    >
       <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
         <div className="absolute top-0 left-0 w-40 sm:w-64 h-40 sm:h-64 bg-white/10 rounded-full -translate-x-1/2 -translate-y-1/2" />
         <div className="absolute bottom-0 right-0 w-60 sm:w-96 h-60 sm:h-96 bg-white/10 rounded-full translate-x-1/2 translate-y-1/2" />
       </div>
 
       <div className="max-w-4xl mx-auto px-4 text-center relative">
-        <h2 id="cta-heading" className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-3 sm:mb-4">
+        <h2
+          id="cta-heading"
+          className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-3 sm:mb-4"
+        >
           Ready to Start Your NEET Journey?
         </h2>
         <p className="text-base sm:text-lg lg:text-xl text-blue-100 mb-6 sm:mb-8">
@@ -975,7 +1137,8 @@ const Footer = memo(function Footer() {
               <span className="text-lg sm:text-xl font-bold">{BRANDING.APP_NAME}</span>
             </Link>
             <p className="text-slate-400 text-xs sm:text-sm mb-4 max-w-xs">
-              Your AI-powered partner for NEET exam preparation. Join thousands of successful students today.
+              Your AI-powered partner for NEET exam preparation. Join thousands of successful
+              students today.
             </p>
             <div className="flex space-x-3 sm:space-x-4">
               <a
@@ -1049,9 +1212,9 @@ const Footer = memo(function Footer() {
 /**
  * Home Page Component
  * @description Main landing page for TestRiser NEET preparation platform
- * @returns {JSX.Element} The rendered home page
+ * @returns {JSX.Element | null} The rendered home page
  */
-export default function Home(): JSX.Element {
+export default function Home(): JSX.Element | null {
   const router = useRouter();
   const { data: session, isPending } = useSession();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
