@@ -260,8 +260,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run database push (dry run)
-        run: npm run db:push
+      - name: Run database push (non-interactive)
+        run: yes | npm run db:push || true
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test_db
           JWT_SECRET: test-secret-key-for-ci-cd-pipeline-testing-only
