@@ -72,7 +72,7 @@ log_info "Step 2: Running database migrations..."
 echo "This will create all tables in the database..."
 echo ""
 
-if printf "n\n" | npm run db:push 2>&1 | tee /tmp/manual_migration.log; then
+if npm run db:migrate 2>&1 | tee /tmp/manual_migration.log; then
     log_info "Migrations completed successfully"
 else
     log_error "Migrations failed! Check logs above"

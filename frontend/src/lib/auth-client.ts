@@ -103,6 +103,7 @@ export async function signOut(): Promise<void> {
 
 /**
  * Get current session
+ * Returns null if no token, token is invalid, or server is unavailable
  */
 export async function getSession(): Promise<{ user: User } | null> {
   const token = retrieveToken();
@@ -126,8 +127,9 @@ export async function getSession(): Promise<{ user: User } | null> {
 
     const data = await response.json();
     return data;
-  } catch (error) {
-    console.error('Get session error:', error);
+  } catch {
+    // Network error or server unavailable - silently return null
+    // This allows the landing page to work without backend
     return null;
   }
 }
