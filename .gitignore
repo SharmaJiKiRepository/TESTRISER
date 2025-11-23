@@ -30,9 +30,6 @@ Thumbs.db
 *.swo
 *~
 
-# Drizzle
-backend/drizzle/
-
 # Testing
 coverage/
 .nyc_output/
