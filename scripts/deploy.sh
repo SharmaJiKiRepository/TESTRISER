@@ -316,10 +316,9 @@ run_migrations() {
     log_info "Pre-migration: Fixing registration_number constraint..."
     npm run fix:registration 2>&1 | tee /tmp/fix_registration.log || log_warn "Fix script not available or no users to fix"
 
-    # Run migrations with automatic "No" response to truncate prompts
-    log_info "Pushing database schema changes..."
-    # Use printf to send "n\n" (No + Enter) to stdin
-    printf "n\n" | timeout 300 npm run db:push 2>&1 | tee /tmp/migration.log
+    # Run migrations (non-interactive)
+    log_info "Running database migrations..."
+    timeout 300 npm run db:migrate 2>&1 | tee /tmp/migration.log
 
     # Check if migration succeeded
     if [ ${PIPESTATUS[1]} -eq 0 ]; then
