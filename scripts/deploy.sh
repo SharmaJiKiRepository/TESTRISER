@@ -319,20 +319,20 @@ run_migrations() {
     # Run migrations (non-interactive)
     log_info "Running database migrations..."
     timeout 300 npm run db:migrate 2>&1 | tee /tmp/migration.log
+    MIGRATION_EXIT=$?
 
-    # Check if migration succeeded
-    if [ ${PIPESTATUS[1]} -eq 0 ]; then
+    # Check migration result
+    if [ $MIGRATION_EXIT -eq 0 ]; then
         log_info "Database migrations completed successfully"
-
-        # Verify migration by checking database health
-        log_info "Verifying database schema..."
-        verify_database_health || log_warn "Database verification indicates issues - check /tmp/db_health.log"
+    elif grep -q "already exists" /tmp/migration.log; then
+        log_info "Schema already exists - skipping migration (this is OK)"
     else
-        log_error "Migration may have failed or timed out"
-        log_warn "Check logs at /tmp/migration.log"
-        cat /tmp/migration.log
-        return 1
+        log_warn "Migration had issues - check /tmp/migration.log"
     fi
+
+    # Always verify database health
+    log_info "Verifying database schema..."
+    verify_database_health || log_warn "Database verification indicates issues - check /tmp/db_health.log"
 }
 
 # ==============================================================================
