@@ -316,16 +316,10 @@ run_migrations() {
     log_info "Pre-migration: Fixing registration_number constraint..."
     npm run fix:registration 2>&1 | tee /tmp/fix_registration.log || log_warn "Fix script not available or no users to fix"
 
-    # Run migrations (non-interactive)
-    log_info "Running database migrations..."
-    timeout 300 npm run db:migrate 2>&1 | tee /tmp/migration.log
-    MIGRATION_EXIT=$?
-
-    # Check migration result
-    if [ $MIGRATION_EXIT -eq 0 ]; then
+    # Run smart migrations (handles all cases: fresh DB, existing schema, new columns)
+    log_info "Running smart database migrations..."
+    if npm run db:migrate:smart 2>&1 | tee /tmp/migration.log; then
         log_info "Database migrations completed successfully"
-    elif grep -q "already exists" /tmp/migration.log; then
-        log_info "Schema already exists - skipping migration (this is OK)"
     else
         log_warn "Migration had issues - check /tmp/migration.log"
     fi
